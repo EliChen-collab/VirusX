@@ -29,7 +29,7 @@
       <div class="game-layout">
         <div class="board-card"><div class="board-top"><span>BODY MAP</span><span id="turnPill" class="turn-pill">YOUR TURN</span></div>
           <div class="board-stage"><img src="board-small.jpg" alt="Virus X human body grid board"><svg id="board" viewBox="0 0 1024 1536" role="group" aria-label="Interactive body grid"></svg></div>
-          <div class="board-legend"><span><i class="dot infected"></i> Infection</span><span><i class="dot defended"></i> Defended</span><span><i class="dot selected"></i> Selected / detected</span></div>
+          <div class="board-legend"><span><i class="dot infected"></i> Infection</span><span><i class="dot defended"></i> Defended</span><span><i class="dot selected"></i> Selected / detected</span><span><i class="dot" style="background:#ffd166"></i> Revealed / weakened</span></div>
         </div>
         <aside class="panel">
           <div class="status-card"><p class="eyebrow">CURRENT PHASE</p><h2 id="phaseTitle">Your turn</h2><p id="phaseText">Choose a cell on the body map.</p><div class="stat-row"><div><small>DETECTS LEFT</small><b id="detectsLeft">3</b></div><div><small>INFECTED</small><b id="infectedCount">0</b></div></div></div>
@@ -42,8 +42,8 @@
     </section>
   </main>
   <dialog id="rulesDialog"><div class="dialog-head"><h2>How to play</h2><button id="closeRules" class="ghost">✕</button></div><div class="rules-content">
-    <h3>Virus</h3><p>Infect one available cell each turn. An infected cell stays active until detected. Win by maintaining at least one active infection in all six body parts.</p>
-    <h3>Immune System</h3><p>You get 3 detection attempts per turn (Easy bot: 4, Medium: 3, Hard: 2). Select cells to scan. A hit removes the infection and permanently defends that cell. Misses use an attempt. If all active infections are cleared, the Immune System wins.</p>
+    <h3>Virus</h3><p>Infect one available cell each turn. Every 3 rounds, the Virus can take over one protected cell. The taken-over cell becomes infected, and the Immune System must hit it twice to protect it again. Win by maintaining at least one active infection in all six body parts.</p>
+    <h3>Immune System</h3><p>You get 3 detection attempts per turn (Easy bot: 4, Medium: 3, Hard: 2). Select cells to scan. A normal hit removes the infection and protects that cell. A taken-over cell needs 2 hits to restore protection. Every 4 rounds, one random infected cell is revealed to the Immune System. Misses use an attempt. If all active infections are cleared, the Immune System wins.</p>
     <h3>Body parts</h3><p>Head (including neck), left arm, right arm, body (including the middle waist cell), left leg and right leg (including the two outer waist cells).</p>
     <p class="muted">This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.</p>
   </div></dialog>
