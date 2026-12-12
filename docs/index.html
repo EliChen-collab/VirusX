@@ -16,7 +16,11 @@
           <label>Immune detection difficulty</label><select id="difficulty"><option value="easy">Easy · 4 detects</option><option value="medium" selected>Medium · 3 detects</option><option value="hard">Hard · 2 detects</option></select>
           <button id="startBot" class="primary">Start game <span>→</span></button>
         </article>
-        <article class="mode-card"><div class="mode-icon">⌁</div><h2>Multiplayer</h2><p>Online multiplayer is not available on this static GitHub Pages version yet. You can still play the full single-player game against the bot.</p><p class="hint">LAN multiplayer remains available when you run the downloadable project with its Python server.</p></article>
+        <article class="mode-card"><div class="mode-icon">⌁</div><h2>Online Multiplayer</h2><p>Play Virus X with another person over the internet. No downloads or server setup required.</p>
+          <label>Host a match · choose your side</label><select id="hostRole"><option value="virus">Virus</option><option value="immune">Immune System</option></select>
+          <button id="createRoom" class="primary">Create online room <span>→</span></button>
+          <label>Join a match · enter room code</label><div class="join-row"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off"><button id="joinRoom" class="secondary">Join</button></div>
+          <p class="hint">Share your room code with your opponent. Both players need an internet connection.</p></article>
       </div>
       <p id="setupMessage" class="message" aria-live="polite"></p>
     </section>
@@ -43,5 +47,5 @@
     <h3>Body parts</h3><p>Head (including neck), left arm, right arm, body (including the middle waist cell), left leg and right leg (including the two outer waist cells).</p>
     <p class="muted">This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.</p>
   </div></dialog>
-  <script src="game.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>\n  <script src="game.js"></script>
 </body></html>
