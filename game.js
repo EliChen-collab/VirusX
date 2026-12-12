@@ -12,8 +12,8 @@ const leftBands=[[[315,335],[398,357]],[[278,427],[377,466]],[[230,528],[367,568
 for(let i=0;i<5;i++){poly("LA"+(i+1),"leftArm",[leftBands[i][0],leftBands[i][1],leftBands[i+1][1],leftBands[i+1][0]])}
 for(let i=0;i<5;i++){const p=cells.find(c=>c.id==="LA"+(i+1)).points.map(([x,y])=>[1024-x,y]).reverse();poly("RA"+(i+1),"rightArm",p)}
 const allIds=new Set(cells.map(c=>c.id));
-let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false,peer=null,peerConn=null,isOnlineHost=false;
-const newState=()=>({turn:"virus",infections:[],defended:[],takeoverHits:{},takeoverUsedRound:0,immuneTurns:0,revealCell:null,maxDetects:3,detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
+let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false,peer=null,peerConn=null,isOnlineHost=false,takeoverSelectMode=false;
+const newState=()=>({turn:"virus",infections:[],defended:[],takeoverHits:{},scannedCells:{},takeoverUsedRound:0,immuneTurns:0,revealCell:null,maxDetects:3,detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
 function setupGame(){ $("setup").classList.add("hidden");$("game").classList.remove("hidden");render()}
 function showSetup(msg=""){stopPolling();closePeer();$("game").classList.add("hidden");$("setup").classList.remove("hidden");$("setupMessage").textContent=msg;$("connection").textContent="LOCAL GAME"}
 function render(){
@@ -24,7 +24,7 @@ function render(){
  $("turnPill").textContent=state.gameOver?(state.winner==="draw"?"DRAW":state.winner.toUpperCase()+" WINS"):(myTurn?"YOUR TURN":"OPPONENT");
  $("phaseTitle").textContent=state.gameOver?(state.winner==="virus"?"Virus wins":state.winner==="draw"?"Draw":"Immune System wins"):(state.turn==="virus"?"Virus infects":"Immune System detects");
  $("phaseText").textContent=state.gameOver?"The match is complete.":state.turn==="virus"?"Choose one available cell to infect.":"Choose a cell to scan. You have "+state.detectsLeft+" detection(s) left.";
- $("actionHint").textContent=state.gameOver?"Start a new game to play again.":state.turn==="virus"?(state.round%3===0&&state.takeoverUsedRound!==state.round?"Infect a new cell, or use your takeover ability on one protected cell.":"Click an unprotected cell to infect it."):"Click a cell to detect whether it contains a virus.";if(state.turn==="immune"&&state.revealCell)say("Virus reveal: "+state.revealCell+" is infected!");
+ const takeoverReady=state.turn==="virus"&&state.round%3===0&&state.takeoverUsedRound!==state.round&&state.defended.length>0;const takeoverBtn=$("takeoverBtn");if(takeoverBtn){takeoverBtn.classList.toggle("hidden",!takeoverReady);takeoverBtn.classList.toggle("active",takeoverSelectMode);takeoverBtn.textContent=takeoverSelectMode?"Select a protected cell…":"Take Over Protected Cell";} $("actionHint").textContent=state.gameOver?"Start a new game to play again.":state.turn==="virus"?(takeoverReady?"Infect a new cell, or activate takeover to choose one protected cell.":"Click an unprotected cell to infect it."):"Click a cell to detect whether it contains a virus.";if(state.turn==="immune"&&state.revealCell)say("Virus reveal: "+state.revealCell+" is infected!");
  updateCoach();
  $("partsList").innerHTML=regions.map(([label,key])=>{const covered=state.infectionCoverage?!!state.infectionCoverage[key]:cells.some(c=>c.region===key&&infections.includes(c.id));return '<div class="part '+(covered?'complete':'')+'"><span>'+label+'</span><b>'+(covered?'INFECTED':'CLEAR')+'</b></div>'}).join("");
 }
@@ -37,16 +37,17 @@ function localMove(id){
   const isTakeover=state.defended.includes(id)&&takeoverReady;
   if(state.defended.includes(id)&&!isTakeover){say("That cell is protected. Your takeover ability is available every 3 rounds.");return}
   if(state.infections.includes(id)){say("That cell is already infected. Choose another.");return}
-  if(isTakeover){state.defended=state.defended.filter(x=>x!==id);state.takeoverHits=state.takeoverHits||{};state.takeoverHits[id]=0;state.takeoverUsedRound=state.round;state.log.push("Virus took over protected cell "+id);say("Takeover! "+id+" is infected. The Immune System needs 2 hits to protect it again.")}else state.log.push("Virus infected "+id);
+  if(isTakeover){takeoverSelectMode=false;state.defended=state.defended.filter(x=>x!==id);state.takeoverHits=state.takeoverHits||{};state.takeoverHits[id]=0;state.takeoverUsedRound=state.round;state.log.push("Virus took over protected cell "+id);say("Takeover! "+id+" is infected. The Immune System needs 2 hits to protect it again.")}else state.log.push("Virus infected "+id);
   state.infections.push(id);
   if(regions.every(([,key])=>cells.some(c=>c.region===key&&state.infections.includes(c.id)))){endGame("virus");return}
   if(resolveNoLegalInfections())return;
-  state.turn="immune";state.detectsLeft=state.maxDetects||({easy:4,medium:3,hard:2}[botDifficulty]);state.revealCell=null;if(state.round%4===0&&state.infections.length){state.revealCell=state.infections[Math.floor(Math.random()*state.infections.length)];}say(state.revealCell?"Special reveal! The virus is at "+state.revealCell+".":"Infection placed. Immune System: scan up to "+state.detectsLeft+" cells.");
+  state.turn="immune";state.scannedCells={};state.detectsLeft=state.maxDetects||({easy:4,medium:3,hard:2}[botDifficulty]);state.revealCell=null;if(state.round%4===0&&state.infections.length){state.revealCell=state.infections[Math.floor(Math.random()*state.infections.length)];}say(state.revealCell?"Special reveal! The virus is at "+state.revealCell+".":"Infection placed. Immune System: scan up to "+state.detectsLeft+" cells.");
  }else{
+  state.scannedCells=state.scannedCells||{};const isTakeoverCell=state.infections.includes(id)&&Object.prototype.hasOwnProperty.call(state.takeoverHits||{},id);const scansOnCell=state.scannedCells[id]||0;if(scansOnCell>=(isTakeoverCell?2:1)){say("You already checked that cell, it has no virus right now");return}state.scannedCells[id]=scansOnCell+1;
   if(state.infections.includes(id)){state.takeoverHits=state.takeoverHits||{};if(Object.prototype.hasOwnProperty.call(state.takeoverHits,id)&&state.takeoverHits[id]<1){state.takeoverHits[id]++;state.log.push("Immune hit taken-over cell "+id+" once");say("Hit 1/2! "+id+" is still infected. Scan it again to restore protection.")}else{state.infections=state.infections.filter(x=>x!==id);delete state.takeoverHits[id];state.defended.push(id);state.log.push("Immune detected "+id);say("Hit! "+id+" is now protected.");if(state.infections.length===0){endGame("immune");return}}}
   else{state.log.push("Immune scan missed "+id);say("No virus found at "+id+".")}
   state.detectsLeft--;
-  if(state.detectsLeft<=0){state.immuneTurns=(state.immuneTurns||0)+1;state.turn="virus";state.revealCell=null;state.round++;state.detectsLeft=state.maxDetects||3;if(resolveNoLegalInfections())return;say(state.infections.length?"Virus remains active. Virus may infect another cell.":"No active infections remain.");}
+  if(state.detectsLeft<=0){state.immuneTurns=(state.immuneTurns||0)+1;state.turn="virus";state.scannedCells={};state.revealCell=null;state.round++;state.detectsLeft=state.maxDetects||3;if(resolveNoLegalInfections())return;say(state.infections.length?"Virus remains active. Virus may infect another cell.":"No active infections remain.");}
  }
  render();if(mode==="bot")scheduleBot();
 }
@@ -98,6 +99,7 @@ async function sendLanAction(id){try{const r=await api("/api/rooms/"+roomCode+"/
 function startPolling(){stopPolling();poller=setInterval(async()=>{try{const r=await api("/api/rooms/"+roomCode+"/state?playerId="+encodeURIComponent(playerId));if(r.state.version!==lastVersion){state=r.state;lastVersion=state.version;render();if(state.gameOver)say(state.winner==="virus"?"Virus wins!":state.winner==="draw"?"Draw!":"Immune System wins!")}}catch(e){say(e.message)}},800)}
 function stopPolling(){if(poller){clearInterval(poller);poller=null}}
 async function newLanGame(){if(mode==="online"){resetOnlineGame();return}if(mode==="lan"){try{const r=await api("/api/rooms/"+roomCode+"/reset",{playerId});state=r.state;render();say("New round started.")}catch(e){say(e.message)}}else startBot()}
+$("takeoverBtn")?.addEventListener("click",()=>{if(!state||state.gameOver||state.turn!=="virus"||state.round%3!==0||state.takeoverUsedRound===state.round||!state.defended.length)return;takeoverSelectMode=!takeoverSelectMode;render();say(takeoverSelectMode?"Takeover activated. Choose one protected cell on the board.":"Takeover selection cancelled.");});
 $("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",hostOnlineRoom);$("joinRoom")?.addEventListener("click",joinOnlineRoom);$("leaveGame").addEventListener("click",()=>showSetup());$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));
 
 // First-visit interactive tutorial
