@@ -1,6 +1,6 @@
 # Virus X — Human Body Strategy Game
 
-Play online: https://afhafloerhfleiwi-collab.github.io/VirusX/
+Play online: [https://elichen-collab.github.io/VirusX/]
 
 Virus X is a turn-based strategy game played on a human-body grid. Choose to play as the Virus or the Immune System against the bot. The bot uses infection-coverage information to prioritize scans without knowing the exact hidden infection cells.
 
