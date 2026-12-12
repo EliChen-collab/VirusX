@@ -98,3 +98,21 @@ function startPolling(){stopPolling();poller=setInterval(async()=>{try{const r=a
 function stopPolling(){if(poller){clearInterval(poller);poller=null}}
 async function newLanGame(){if(mode==="online"){resetOnlineGame();return}if(mode==="lan"){try{const r=await api("/api/rooms/"+roomCode+"/reset",{playerId});state=r.state;render();say("New round started.")}catch(e){say(e.message)}}else startBot()}
 $("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",hostOnlineRoom);$("joinRoom")?.addEventListener("click",joinOnlineRoom);$("leaveGame").addEventListener("click",()=>showSetup());$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));
+
+// First-visit interactive tutorial
+
+const tutorialSlides=[
+{title:"Welcome to Virus X",body:"<p>Virus X is a turn-based strategy game on a human-body map. The Virus spreads infection; the Immune System searches for and clears it.</p><p><b>Choose a mode:</b> Play vs Bot to practise, Online Multiplayer to play over the internet, or use the local-host version for a same-network game.</p>"},
+{title:"Understand the body map",body:"<p>The board has six regions: <b>Head, Left Arm, Right Arm, Body, Left Leg and Right Leg.</b> Each outlined square is a cell you can select.</p><p><b>Orange</b> means infected, <b>green</b> means protected, and <b>gold</b> marks a revealed or weakened cell. The coverage panel shows which regions currently contain an active infection.</p>"},
+{title:"The Virus turn",body:"<p>Click one available square to infect it. You cannot normally infect a protected square.</p><p><b>Special takeover:</b> every 3 rounds, the Virus may take over one protected cell. The Immune System needs <b>two successful hits</b> on that cell to protect it again.</p><p><b>Virus wins</b> by maintaining at least one active infection in all six body regions at once.</p>"},
+{title:"The Immune System turn",body:"<p>Click squares to scan them. Every scan uses one detection attempt, even if it misses. The remaining attempts appear in the side panel; the online host chooses the number when creating a room.</p><p>A normal hit removes the infection and protects that square. A taken-over square needs two hits. Every 4 rounds, one random infected square is revealed to the Immune System.</p><p><b>Immune System wins</b> by clearing every active infection.</p>"},
+{title:"Rounds and winning",body:"<p>A round has a Virus turn followed by the Immune System's detection turn. When detection attempts run out, the next round begins.</p><p>If the Virus has no legal cell left to infect or take over, the game compares protected and infected cell counts: the larger count wins; equal counts mean a draw.</p><p><b>Tip:</b> The Virus should spread into uncovered regions. The Immune System should watch the coverage panel and stop the Virus from reaching all six regions.</p><p>You can reopen this guide anytime using the Tutorial button.</p>"}
+];
+let tutorialIndex=0;
+function renderTutorial(){const s=tutorialSlides[tutorialIndex];$("tutorialTitle").textContent=s.title;$("tutorialBody").innerHTML=s.body;$("tutorialStep").textContent=(tutorialIndex+1)+" / "+tutorialSlides.length;$("tutorialProgressBar").style.width=((tutorialIndex+1)/tutorialSlides.length*100)+"%";$("tutorialBack").disabled=tutorialIndex===0;$("tutorialNext").textContent=tutorialIndex===tutorialSlides.length-1?"Start playing ✓":"Next →"}
+function openTutorial(){tutorialIndex=0;renderTutorial();if(!$("tutorialDialog").open)$("tutorialDialog").showModal()}
+function closeTutorial(){$("tutorialDialog").close();try{localStorage.setItem("virusX_tutorial_seen","1")}catch(e){}}
+$("tutorialBtn").addEventListener("click",openTutorial);$("tutorialClose").addEventListener("click",closeTutorial);
+$("tutorialBack").addEventListener("click",()=>{if(tutorialIndex>0){tutorialIndex--;renderTutorial()}});
+$("tutorialNext").addEventListener("click",()=>{if(tutorialIndex<tutorialSlides.length-1){tutorialIndex++;renderTutorial()}else closeTutorial()});
+try{if(!localStorage.getItem("virusX_tutorial_seen"))openTutorial()}catch(e){openTutorial()}
