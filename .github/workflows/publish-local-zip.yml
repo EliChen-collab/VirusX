@@ -1,0 +1,32 @@
+name: Publish Virus X Local Host ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare release package
+        run: |
+          chmod +x "Start Virus X.command"
+          mkdir -p release/VirusX-Local-Host
+          cp index.html game.js style.css board-small.jpg server.py "Start Virus X.command" README-LOCAL.txt release/VirusX-Local-Host/
+          cd release
+          zip -r VirusX-Local-Host.zip VirusX-Local-Host
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="local-host-v1.0.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" release/VirusX-Local-Host.zip \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Virus X Local Host v1.0.${GITHUB_RUN_NUMBER}" \
+            --notes "Download the ZIP, extract it, and follow README-LOCAL.txt. Includes the local multiplayer server and Mac launcher."
