@@ -12,10 +12,10 @@ const leftBands=[[[315,335],[398,357]],[[278,427],[377,466]],[[230,528],[367,568
 for(let i=0;i<5;i++){poly("LA"+(i+1),"leftArm",[leftBands[i][0],leftBands[i][1],leftBands[i+1][1],leftBands[i+1][0]])}
 for(let i=0;i<5;i++){const p=cells.find(c=>c.id==="LA"+(i+1)).points.map(([x,y])=>[1024-x,y]).reverse();poly("RA"+(i+1),"rightArm",p)}
 const allIds=new Set(cells.map(c=>c.id));
-let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false;
+let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false,peer=null,peerConn=null,isOnlineHost=false;
 const newState=()=>({turn:"virus",infections:[],defended:[],detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
 function setupGame(){ $("setup").classList.add("hidden");$("game").classList.remove("hidden");render()}
-function showSetup(msg=""){stopPolling();$("game").classList.add("hidden");$("setup").classList.remove("hidden");$("setupMessage").textContent=msg;$("connection").textContent="LOCAL GAME"}
+function showSetup(msg=""){stopPolling();closePeer();$("game").classList.add("hidden");$("setup").classList.remove("hidden");$("setupMessage").textContent=msg;$("connection").textContent="LOCAL GAME"}
 function render(){
  if(!state)return;const infections=state.infections||[];const board=$("board");board.innerHTML="";
  cells.forEach(c=>{const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");p.setAttribute("points",c.points.map(a=>a.join(",")).join(" "));p.setAttribute("class","cell");p.dataset.id=c.id;p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);const visibleInfection=role==="virus"&&infections.includes(c.id);if(state.defended.includes(c.id))p.classList.add("defended");else if(visibleInfection)p.classList.add("infected");p.addEventListener("click",()=>selectCell(c.id));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(c.id)}});board.appendChild(p)});
@@ -46,14 +46,50 @@ function localMove(id){
  render();if(mode==="bot")scheduleBot();
 }
 function endGame(w){state.gameOver=true;state.winner=w;render();say(w==="virus"?"The Virus wins by cell majority.":w==="immune"?"The Immune System wins by cell majority or by eliminating all infections.":"The game is a draw: protected and infected cell counts are equal.")}
-function selectCell(id){if(!state||state.gameOver)return;if(mode==="bot"&&state.turn!==(role==="virus"?"virus":"immune"))return;if(mode==="lan"){sendLanAction(id);return}localMove(id)}
+function selectCell(id){if(!state||state.gameOver)return;if(mode==="bot"&&state.turn!==(role==="virus"?"virus":"immune"))return;if(mode==="lan"){sendLanAction(id);return}if(mode==="online"){if(state.turn!==role){say("Wait for your turn.");return}if(isOnlineHost){localMove(id);broadcastState()}else if(peerConn&&peerConn.open){peerConn.send({type:"move",id})}else say("Connection lost. Reconnect to the room.");return}localMove(id)}
 function startBot(){mode="bot";role=$("botRole").value;botDifficulty=$("difficulty").value;state=newState();state.detectsLeft=({easy:4,medium:3,hard:2}[botDifficulty]);$("gameTitle").textContent="Virus X · vs Bot";$("connection").textContent="VS BOT";setupGame();say(role==="virus"?"You are the Virus. Infect cells while the bot scans.":"You are the Immune System. Find every hidden infection.");if(role==="virus")state.turn="virus";else{state.turn="virus";scheduleBot()}}
 function scheduleBot(){if(mode!=="bot"||state.gameOver||botBusy)return;const botTurn=role==="virus"?"immune":"virus";if(state.turn!==botTurn)return;botBusy=true;setTimeout(()=>{if(mode!=="bot"||state.gameOver){botBusy=false;return}if(botTurn==="virus"){const activeRegions=new Set(state.infections.map(id=>cells.find(c=>c.id===id)?.region));let options=cells.filter(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));let preferred=options.filter(c=>!activeRegions.has(c.region));if(preferred.length&&botDifficulty!=="easy")options=preferred;const pick=options[Math.floor(Math.random()*options.length)];if(pick)localMove(pick.id)}else{let scans=0;const scannedThisTurn=new Set();while(state.turn==="immune"&&!state.gameOver&&state.detectsLeft>0&&scans<4){const coveredRegions=new Set(regions.filter(([,key])=>state.infections.some(id=>cells.some(c=>c.id===id&&c.region===key))).map(([,key])=>key));let choices=cells.filter(c=>coveredRegions.has(c.region)&&!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));if(!choices.length)choices=cells.filter(c=>!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));let pick=choices[Math.floor(Math.random()*choices.length)];if(!pick)break;scannedThisTurn.add(pick.id);localMove(pick.id);scans++;if(state.turn!=="immune")break}}botBusy=false;render()},650)}
-async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Network error");return j}
+
+function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function closePeer(){try{if(peerConn){peerConn.close();peerConn=null}if(peer){peer.destroy();peer=null}}catch(e){}}
+function broadcastState(){if(isOnlineHost&&peerConn&&peerConn.open)peerConn.send({type:"state",state})}
+function beginOnlineGame(host){
+ mode="online";isOnlineHost=host;botDifficulty="medium";
+ $("gameTitle").textContent="Virus X · Room "+roomCode;
+ $("connection").textContent="ONLINE · "+(host?"HOST":"GUEST");
+ setupGame();
+}
+function hostOnlineRoom(){
+ if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
+ closePeer();roomCode=makeRoomCode();role=$("hostRole").value;isOnlineHost=true;
+ $("setupMessage").textContent="Creating room…";
+ peer=new Peer("virusx-"+roomCode.toLowerCase());
+ peer.on("open",()=>{state=newState();state.detectsLeft=3;state.hostRole=role;beginOnlineGame(true);say("Room "+roomCode+" is ready. Share this code with your opponent.");});
+ peer.on("connection",conn=>{
+  if(peerConn){conn.close();return}
+  peerConn=conn;
+  conn.on("open",()=>{conn.send({type:"state",state});say("Opponent connected. You are "+(role==="virus"?"the Virus":"the Immune System")+".");});
+  conn.on("data",msg=>{if(msg&&msg.type==="move"&&typeof msg.id==="string"&&state&&!state.gameOver&&state.turn!==role&&allIds.has(msg.id)){localMove(msg.id);broadcastState()}});
+  conn.on("close",()=>{peerConn=null;if(mode==="online")say("Opponent disconnected.");});
+ });
+ peer.on("error",e=>{$("setupMessage").textContent=e.type==="unavailable-id"?"That room code is already in use. Create another room.":("Could not create room: "+e.type);closePeer()});
+}
+function joinOnlineRoom(){
+ if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
+ const code=$("roomCode").value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{6}$/.test(code)){$("setupMessage").textContent="Enter the 6-character room code.";return}
+ closePeer();roomCode=code;isOnlineHost=false;
+ $("setupMessage").textContent="Connecting to room "+code+"…";
+ peer=new Peer();
+ peer.on("open",()=>{peerConn=peer.connect("virusx-"+code.toLowerCase(),{reliable:true});peerConn.on("open",()=>say("Connected. Syncing match…"));peerConn.on("data",msg=>{if(msg&&msg.type==="state"&&msg.state){state=msg.state;role=state.hostRole==="virus"?"immune":"virus";beginOnlineGame(false);render();if(state.gameOver)say("Match finished.");else say("Connected to room "+roomCode+". You are "+(role==="virus"?"the Virus":"the Immune System")+".")}});peerConn.on("close",()=>say("Host disconnected."));peerConn.on("error",()=>{$("setupMessage").textContent="Could not connect. Check the code and try again."})});
+ peer.on("error",e=>{$("setupMessage").textContent=e.type==="peer-unavailable"?"Room not found. Check the code and try again.":"Connection error: "+e.type;closePeer()});
+}
+function resetOnlineGame(){if(!isOnlineHost){say("Only the host can start a new match.");return}state=newState();state.hostRole=role;render();broadcastState();say("New match started.")}
+\nasync function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Network error");return j}
 async function createRoom(){try{const r=await api("/api/rooms",{hostRole:$("hostRole").value});roomCode=r.code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · HOST";setupGame();say("Room created. Share your LAN address and code "+roomCode+" with your opponent.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
 async function joinRoom(){try{const code=$("roomCode").value.trim().toUpperCase();const r=await api("/api/rooms/"+encodeURIComponent(code)+"/join",{});roomCode=code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · GUEST";setupGame();say("Joined room. You are the Immune System.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
 async function sendLanAction(id){try{const r=await api("/api/rooms/"+roomCode+"/action",{playerId,cellId:id});state=r.state;render();say(r.message||"Move sent.");}catch(e){say(e.message)}}
 function startPolling(){stopPolling();poller=setInterval(async()=>{try{const r=await api("/api/rooms/"+roomCode+"/state?playerId="+encodeURIComponent(playerId));if(r.state.version!==lastVersion){state=r.state;lastVersion=state.version;render();if(state.gameOver)say(state.winner==="virus"?"Virus wins!":state.winner==="draw"?"Draw!":"Immune System wins!")}}catch(e){say(e.message)}},800)}
 function stopPolling(){if(poller){clearInterval(poller);poller=null}}
-async function newLanGame(){if(mode==="lan"){try{const r=await api("/api/rooms/"+roomCode+"/reset",{playerId});state=r.state;render();say("New round started.")}catch(e){say(e.message)}}else startBot()}
-$("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",createRoom);$("joinRoom")?.addEventListener("click",joinRoom);$("leaveGame").addEventListener("click",()=>showSetup());$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5));
+async function newLanGame(){if(mode==="online"){resetOnlineGame();return}if(mode==="lan"){try{const r=await api("/api/rooms/"+roomCode+"/reset",{playerId});state=r.state;render();say("New round started.")}catch(e){say(e.message)}}else startBot()}
+$("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",hostOnlineRoom);$("joinRoom")?.addEventListener("click",joinOnlineRoom);$("leaveGame").addEventListener("click",()=>showSetup());$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5));
