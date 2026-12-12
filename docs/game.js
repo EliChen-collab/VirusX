@@ -25,7 +25,7 @@ function render(){
  $("phaseTitle").textContent=state.gameOver?(state.winner==="virus"?"Virus wins":state.winner==="draw"?"Draw":"Immune System wins"):(state.turn==="virus"?"Virus infects":"Immune System detects");
  $("phaseText").textContent=state.gameOver?"The match is complete.":state.turn==="virus"?"Choose one available cell to infect.":"Choose a cell to scan. You have "+state.detectsLeft+" detection(s) left.";
  $("actionHint").textContent=state.gameOver?"Start a new game to play again.":state.turn==="virus"?(state.round%3===0&&state.takeoverUsedRound!==state.round?"Infect a new cell, or use your takeover ability on one protected cell.":"Click an unprotected cell to infect it."):"Click a cell to detect whether it contains a virus.";if(state.turn==="immune"&&state.revealCell)say("Virus reveal: "+state.revealCell+" is infected!");
- $("partsList").innerHTML=regions.map(([label,key])=>{const covered=state.infectionCoverage?!!state.infectionCoverage[key]:cells.some(c=>c.region===key&&infections.includes(c.id));return '<div class="part '+(covered?'complete':'')+'"><span>'+label+'</span><b>'+(covered?'INFECTED':'CLEAR')+'</b></div>'}).join("");
+ updateCoach();\n $("partsList").innerHTML=regions.map(([label,key])=>{const covered=state.infectionCoverage?!!state.infectionCoverage[key]:cells.some(c=>c.region===key&&infections.includes(c.id));return '<div class="part '+(covered?'complete':'')+'"><span>'+label+'</span><b>'+(covered?'INFECTED':'CLEAR')+'</b></div>'}).join("");
 }
 function say(t){$("gameMessage").textContent=t}
 function resolveNoLegalInfections(){const takeoverPossible=state.round%3===0&&state.takeoverUsedRound!==state.round&&state.defended.length>0;const hasLegal=takeoverPossible||cells.some(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));if(hasLegal)return false;const protectedCount=state.defended.length,infectedCount=state.infections.length;endGame(protectedCount>infectedCount?"immune":infectedCount>protectedCount?"virus":"draw");return true}
@@ -116,3 +116,42 @@ $("tutorialBtn").addEventListener("click",openTutorial);$("tutorialClose").addEv
 $("tutorialBack").addEventListener("click",()=>{if(tutorialIndex>0){tutorialIndex--;renderTutorial()}});
 $("tutorialNext").addEventListener("click",()=>{if(tutorialIndex<tutorialSlides.length-1){tutorialIndex++;renderTutorial()}else closeTutorial()});
 try{if(!localStorage.getItem("virusX_tutorial_seen"))openTutorial()}catch(e){openTutorial()}
+
+
+// Context-aware Coach Bot
+
+function updateCoach(){
+ const el=$("coachText");if(!el||!state)return;
+ let message="";
+ if(state.gameOver){
+  message=state.winner==="draw"?"The match is a draw. Both sides finished with the same number of cells. Review the coverage panel to see how the outbreak developed.":state.winner===role?"You won! Review the final board and think about which decisions helped you reach your win condition.":"The match is over. Look at the final board to see where the winning side gained its advantage.";
+ }else if(state.turn!==role){
+  message="Your opponent is taking their turn. Watch the board and infection-coverage panel. When your turn begins, I’ll explain your next objective.";
+ }else if(role==="virus"){
+  const active=new Set((state.infections||[]).map(id=>cells.find(c=>c.id===id)?.region).filter(Boolean));
+  const missing=regions.filter(([,key])=>!active.has(key)).map(([label])=>label);
+  const takeoverReady=state.round%3===0&&state.takeoverUsedRound!==state.round&&state.defended.length>0;
+  if(takeoverReady)message="Your takeover ability is ready this round. You may infect a protected square instead of a normal empty square. The Immune System will need two hits to restore it.";
+  else if(missing.length)message="Your goal: spread into every body region. "+(missing.length===1?"Only "+missing[0]+" still needs an infection.":"Regions still without infection: "+missing.join(", ")+". Try to expand into a region that is not covered yet.");
+  else message="Every body region is infected! You have met the Virus coverage condition. Keep track of the game result and protect your advantage.";
+ }else{
+  if(state.revealCell)message="A virus cell has been revealed in gold: "+state.revealCell+". Scan that exact square now to remove the infection. If it is a takeover cell, it takes two hits.";
+  else if(state.detectsLeft===1)message="This is your last detection attempt. Choose carefully. Prioritise a revealed or weakened square if one is available.";
+  else if(state.round%4===0)message="A reveal happens every fourth round. Check the board for a gold-highlighted infection and scan it before spending attempts elsewhere.";
+  else message="Your goal: find and clear every hidden infection. Each scan costs one attempt, even on a miss. Watch for gold highlights, and remember that a taken-over square needs two hits.";
+ }
+ el.textContent=message;
+}
+function explainCoachGoal(){
+ if(!state)return;
+ if(state.gameOver){say("Coach: The match is finished. Start a new game to practise again.");return}
+ if(state.turn!==role){say("Coach: Wait for your opponent to finish. Your objective will update when it is your turn.");return}
+ if(role==="virus"){
+  const active=new Set((state.infections||[]).map(id=>cells.find(c=>c.id===id)?.region).filter(Boolean));
+  const missing=regions.filter(([,key])=>!active.has(key)).map(([label])=>label);
+  say("Coach: "+(missing.length?"Focus on "+missing.join(", ")+". Your win condition requires an infection in all six regions.":"All six regions are covered. Maintain your advantage."));
+ }else if(state.revealCell)say("Coach: Scan the gold-highlighted cell "+state.revealCell+" first. A normal infection takes one hit; a takeover infection takes two.");
+ else say("Coach: Scan cells to find infections. Misses still use attempts, so use the coverage information and special reveals to guide your choices.");
+}
+
+$("coachExplain").addEventListener("click",explainCoachGoal);
