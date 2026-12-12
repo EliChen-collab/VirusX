@@ -20,7 +20,7 @@ GROUPS = {
 VALID_CELLS = set(sum(GROUPS.values(), []))
 
 def fresh(version=1, max_detects=3, host_role="virus"):
-    return {"turn":"virus","infections":[],"defended":[],"detectsLeft":max_detects,
+    return {"turn":"virus","infections":[],"defended":[],"scannedCells":{},"detectsLeft":max_detects,
             "maxDetects":max_detects,"takeoverHits":{},"takeoverUsedRound":0,
             "immuneTurns":0,"revealCell":None,"hostRole":host_role,
             "gameOver":False,"winner":None,"round":1,"version":version}
@@ -121,12 +121,18 @@ class Handler(BaseHTTPRequestHandler):
                     s["defended"].remove(cell); s["takeoverHits"][cell]=0; s["takeoverUsedRound"]=s["round"]
                     message="Virus takeover! This protected cell now needs two hits to recover."
                 else: message="Infection placed."
-                s["infections"].append(cell); s["turn"]="immune"; s["detectsLeft"]=s["maxDetects"]
+                s["infections"].append(cell); s["turn"]="immune"; s["scannedCells"]={}; s["detectsLeft"]=s["maxDetects"]
                 s["revealCell"]=random.choice(s["infections"]) if s["round"]%4==0 and s["infections"] else None
                 if s["revealCell"]: message+=" Special reveal: one infected cell is highlighted."
                 check_virus_win(s)
                 if not s["gameOver"]: check_no_legal(s)
             else:
+                s.setdefault("scannedCells", {})
+                takeover_cell = cell in s["infections"] and cell in s["takeoverHits"]
+                scan_count = s["scannedCells"].get(cell, 0)
+                if scan_count >= (2 if takeover_cell else 1):
+                    return self.send_json(409,{"error":"You already checked that cell, it has no virus right now"})
+                s["scannedCells"][cell] = scan_count + 1
                 if cell in s["infections"]:
                     if cell in s["takeoverHits"] and s["takeoverHits"][cell]<1:
                         s["takeoverHits"][cell]+=1; message="Hit 1/2! Scan this cell again to restore protection."
@@ -138,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not s["infections"]:
                     s["gameOver"],s["winner"]=True,"immune"
                 elif s["detectsLeft"]<=0:
-                    s["turn"]="virus"; s["round"]+=1; s["detectsLeft"]=s["maxDetects"]
+                    s["turn"]="virus"; s["scannedCells"]={}; s["round"]+=1; s["detectsLeft"]=s["maxDetects"]
                     s["immuneTurns"]+=1; s["revealCell"]=None; check_no_legal(s)
             s["version"]+=1
             return self.send_json(200,{"state":public_state(room,player_id),"message":message})
