@@ -138,6 +138,7 @@ class Handler(BaseHTTPRequestHandler):
                         s["takeoverHits"][cell]+=1; message="Hit 1/2! Scan this cell again to restore protection."
                     else:
                         s["infections"].remove(cell); s["takeoverHits"].pop(cell,None); s["defended"].append(cell)
+                        if s.get("revealCell")==cell: s["revealCell"]=None
                         message="Hit! That cell is now protected."
                 else: message="No virus found."
                 s["detectsLeft"]-=1
