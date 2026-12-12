@@ -2,6 +2,8 @@ name: Publish Virus X Local Host ZIP
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: write
