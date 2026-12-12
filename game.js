@@ -13,35 +13,39 @@ for(let i=0;i<5;i++){poly("LA"+(i+1),"leftArm",[leftBands[i][0],leftBands[i][1],
 for(let i=0;i<5;i++){const p=cells.find(c=>c.id==="LA"+(i+1)).points.map(([x,y])=>[1024-x,y]).reverse();poly("RA"+(i+1),"rightArm",p)}
 const allIds=new Set(cells.map(c=>c.id));
 let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false,peer=null,peerConn=null,isOnlineHost=false;
-const newState=()=>({turn:"virus",infections:[],defended:[],detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
+const newState=()=>({turn:"virus",infections:[],defended:[],takeoverHits:{},takeoverUsedRound:0,immuneTurns:0,revealCell:null,detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
 function setupGame(){ $("setup").classList.add("hidden");$("game").classList.remove("hidden");render()}
 function showSetup(msg=""){stopPolling();closePeer();$("game").classList.add("hidden");$("setup").classList.remove("hidden");$("setupMessage").textContent=msg;$("connection").textContent="LOCAL GAME"}
 function render(){
  if(!state)return;const infections=state.infections||[];const board=$("board");board.innerHTML="";
- cells.forEach(c=>{const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");p.setAttribute("points",c.points.map(a=>a.join(",")).join(" "));p.setAttribute("class","cell");p.dataset.id=c.id;p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);const visibleInfection=role==="virus"&&infections.includes(c.id);if(state.defended.includes(c.id))p.classList.add("defended");else if(visibleInfection)p.classList.add("infected");p.addEventListener("click",()=>selectCell(c.id));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(c.id)}});board.appendChild(p)});
+ cells.forEach(c=>{const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");p.setAttribute("points",c.points.map(a=>a.join(",")).join(" "));p.setAttribute("class","cell");p.dataset.id=c.id;p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);const visibleInfection=role==="virus"&&infections.includes(c.id);if(state.defended.includes(c.id))p.classList.add("defended");else if(visibleInfection)p.classList.add("infected");if(role==="immune"&&state.turn==="immune"&&state.revealCell===c.id)p.classList.add("revealed");if((state.takeoverHits||{})[c.id]===1)p.classList.add("weakened");p.addEventListener("click",()=>selectCell(c.id));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(c.id)}});board.appendChild(p)});
  $("infectedCount").textContent=state.infectedCount??infections.length;$("detectsLeft").textContent=state.detectsLeft;
  const myTurn=(role===state.turn);
  $("turnPill").textContent=state.gameOver?(state.winner==="draw"?"DRAW":state.winner.toUpperCase()+" WINS"):(myTurn?"YOUR TURN":"OPPONENT");
  $("phaseTitle").textContent=state.gameOver?(state.winner==="virus"?"Virus wins":state.winner==="draw"?"Draw":"Immune System wins"):(state.turn==="virus"?"Virus infects":"Immune System detects");
  $("phaseText").textContent=state.gameOver?"The match is complete.":state.turn==="virus"?"Choose one available cell to infect.":"Choose a cell to scan. You have "+state.detectsLeft+" detection(s) left.";
- $("actionHint").textContent=state.gameOver?"Start a new game to play again.":state.turn==="virus"?"Click an unprotected cell to infect it.":"Click a cell to detect whether it contains a virus.";
+ $("actionHint").textContent=state.gameOver?"Start a new game to play again.":state.turn==="virus"?(state.round%3===0&&state.takeoverUsedRound!==state.round?"Infect a new cell, or use your takeover ability on one protected cell.":"Click an unprotected cell to infect it."):"Click a cell to detect whether it contains a virus.";if(state.turn==="immune"&&state.revealCell)say("Virus reveal: "+state.revealCell+" is infected!");
  $("partsList").innerHTML=regions.map(([label,key])=>{const covered=state.infectionCoverage?!!state.infectionCoverage[key]:cells.some(c=>c.region===key&&infections.includes(c.id));return '<div class="part '+(covered?'complete':'')+'"><span>'+label+'</span><b>'+(covered?'INFECTED':'CLEAR')+'</b></div>'}).join("");
 }
 function say(t){$("gameMessage").textContent=t}
-function resolveNoLegalInfections(){const hasLegal=cells.some(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));if(hasLegal)return false;const protectedCount=state.defended.length,infectedCount=state.infections.length;endGame(protectedCount>infectedCount?"immune":infectedCount>protectedCount?"virus":"draw");return true}
+function resolveNoLegalInfections(){const takeoverPossible=state.round%3===0&&state.takeoverUsedRound!==state.round&&state.defended.length>0;const hasLegal=takeoverPossible||cells.some(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));if(hasLegal)return false;const protectedCount=state.defended.length,infectedCount=state.infections.length;endGame(protectedCount>infectedCount?"immune":infectedCount>protectedCount?"virus":"draw");return true}
 function localMove(id){
- if(state.gameOver||!allIds.has(id)||state.defended.includes(id))return;
+ if(state.gameOver||!allIds.has(id))return;
  if(state.turn==="virus"){
+  const takeoverReady=state.round%3===0&&state.takeoverUsedRound!==state.round;
+  const isTakeover=state.defended.includes(id)&&takeoverReady;
+  if(state.defended.includes(id)&&!isTakeover){say("That cell is protected. Your takeover ability is available every 3 rounds.");return}
   if(state.infections.includes(id)){say("That cell is already infected. Choose another.");return}
-  state.infections.push(id);state.log.push("Virus infected "+id);
+  if(isTakeover){state.defended=state.defended.filter(x=>x!==id);state.takeoverHits=state.takeoverHits||{};state.takeoverHits[id]=0;state.takeoverUsedRound=state.round;state.log.push("Virus took over protected cell "+id);say("Takeover! "+id+" is infected. The Immune System needs 2 hits to protect it again.")}else state.log.push("Virus infected "+id);
+  state.infections.push(id);
   if(regions.every(([,key])=>cells.some(c=>c.region===key&&state.infections.includes(c.id)))){endGame("virus");return}
   if(resolveNoLegalInfections())return;
-  state.turn="immune";state.detectsLeft=({easy:4,medium:3,hard:2}[botDifficulty]);say("Infection placed. Immune System: scan up to "+state.detectsLeft+" cells.");
+  state.turn="immune";state.detectsLeft=({easy:4,medium:3,hard:2}[botDifficulty]);state.revealCell=null;if(state.round%4===0&&state.infections.length){state.revealCell=state.infections[Math.floor(Math.random()*state.infections.length)];}say(state.revealCell?"Special reveal! The virus is at "+state.revealCell+".":"Infection placed. Immune System: scan up to "+state.detectsLeft+" cells.");
  }else{
-  if(state.infections.includes(id)){state.infections=state.infections.filter(x=>x!==id);state.defended.push(id);state.log.push("Immune detected "+id);say("Hit! "+id+" is now defended.");if(state.infections.length===0){endGame("immune");return}}
+  if(state.infections.includes(id)){state.takeoverHits=state.takeoverHits||{};if(Object.prototype.hasOwnProperty.call(state.takeoverHits,id)&&state.takeoverHits[id]<1){state.takeoverHits[id]++;state.log.push("Immune hit taken-over cell "+id+" once");say("Hit 1/2! "+id+" is still infected. Scan it again to restore protection.")}else{state.infections=state.infections.filter(x=>x!==id);delete state.takeoverHits[id];state.defended.push(id);state.log.push("Immune detected "+id);say("Hit! "+id+" is now protected.");if(state.infections.length===0){endGame("immune");return}}}
   else{state.log.push("Immune scan missed "+id);say("No virus found at "+id+".")}
   state.detectsLeft--;
-  if(state.detectsLeft<=0){state.turn="virus";state.round++;state.detectsLeft=3;if(resolveNoLegalInfections())return;say(state.infections.length?"Virus remains active. Virus may infect another cell.":"No active infections remain.");}
+  if(state.detectsLeft<=0){state.immuneTurns=(state.immuneTurns||0)+1;state.turn="virus";state.revealCell=null;state.round++;state.detectsLeft=3;if(resolveNoLegalInfections())return;say(state.infections.length?"Virus remains active. Virus may infect another cell.":"No active infections remain.");}
  }
  render();if(mode==="bot")scheduleBot();
 }
@@ -85,7 +89,8 @@ function joinOnlineRoom(){
  peer.on("error",e=>{$("setupMessage").textContent=e.type==="peer-unavailable"?"Room not found. Check the code and try again.":"Connection error: "+e.type;closePeer()});
 }
 function resetOnlineGame(){if(!isOnlineHost){say("Only the host can start a new match.");return}state=newState();state.hostRole=role;render();broadcastState();say("New match started.")}
-\nasync function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Network error");return j}
+
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Network error");return j}
 async function createRoom(){try{const r=await api("/api/rooms",{hostRole:$("hostRole").value});roomCode=r.code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · HOST";setupGame();say("Room created. Share your LAN address and code "+roomCode+" with your opponent.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
 async function joinRoom(){try{const code=$("roomCode").value.trim().toUpperCase();const r=await api("/api/rooms/"+encodeURIComponent(code)+"/join",{});roomCode=code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · GUEST";setupGame();say("Joined room. You are the Immune System.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
 async function sendLanAction(id){try{const r=await api("/api/rooms/"+roomCode+"/action",{playerId,cellId:id});state=r.state;render();say(r.message||"Move sent.");}catch(e){say(e.message)}}
