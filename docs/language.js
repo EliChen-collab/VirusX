@@ -78,7 +78,18 @@
     ["Both players need an internet connection. Share your 6-character room code.","双方都需要互联网连接。请分享你的 6 位房间代码。"],
     ["GAME SYSTEM READY","游戏系统已就绪"],
     ["CONTAIN THE OUTBREAK","遏制病毒爆发"],
-    ["SELECT A MODE TO BEGIN","选择模式以开始"]
+    ["SELECT A MODE TO BEGIN","选择模式以开始"],
+    ["You get 3 detection attempts per turn (Easy bot: 4, Medium: 3, Hard: 2).","每回合有 3 次检测机会（简单难度电脑：4 次，中等难度：3 次，困难难度：2 次）。"],
+    ["Head (including neck), left arm, right arm, body (including the middle waist cell), left leg and right leg (including the two outer waist cells).","头部（包括颈部）、左臂、右臂、躯干（包括腰部中间的格子）、左腿和右腿（包括腰部两侧最外侧的两个格子）。"],
+    ["This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.","这是首个可玩的版本，将书面规则转化为回合制游戏。如果你对“检测所有病毒”的含义有不同理解，我们可以相应调整胜利条件。"],
+    ["detecting all virus","检测所有病毒"],
+    ["including neck","包括颈部"],
+    ["including the middle waist cell","包括腰部中间的格子"],
+    ["including the two outer waist cells","包括腰部两侧最外侧的两个格子"],
+    ["left arm","左臂"],
+    ["right arm","右臂"],
+    ["left leg","左腿"],
+    ["right leg","右腿"]
   );
   const originals = new WeakMap();
   const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
