@@ -184,4 +184,17 @@ function explainCoachGoal(){
  else say("Coach: Scan cells to find infections. Misses still use attempts, so use the coverage information and special reveals to guide your choices.");
 }
 
+function updateBotDifficultyLabels(){
+ const roleSelect=$("botRole"),difficultySelect=$("difficulty");
+ if(!roleSelect||!difficultySelect)return;
+ const counts=roleSelect.value==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};
+ for(const option of difficultySelect.options){
+  if(counts[option.value]!==undefined){
+   const level=option.value[0].toUpperCase()+option.value.slice(1);
+   option.textContent=level+" · "+counts[option.value]+" detects";
+  }
+ }
+}
+$("botRole").addEventListener("change",updateBotDifficultyLabels);
+updateBotDifficultyLabels();
 $("coachExplain").addEventListener("click",explainCoachGoal);
