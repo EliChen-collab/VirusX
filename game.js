@@ -54,13 +54,16 @@ function render(){
   p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);
   const visibleInfection=role==="virus"&&infections.includes(c.id);
   const isRevealed=role==="immune"&&state.turn==="immune"&&state.revealCell===c.id;
-  if(state.defended.includes(c.id)){p.classList.add("defended");addCellStatusIcon(board,c,"shield-symbol");}
-  else if(visibleInfection){p.classList.add("infected");addCellStatusIcon(board,c,"virus-symbol");}
-  if(isRevealed){p.classList.add("revealed");addCellStatusIcon(board,c,"scan-symbol");}
+  if(state.defended.includes(c.id))p.classList.add("defended");
+  else if(visibleInfection)p.classList.add("infected");
+  if(isRevealed)p.classList.add("revealed");
   if((state.takeoverHits||{})[c.id]===1)p.classList.add("weakened");
   p.addEventListener("click",()=>selectCell(c.id));
   p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(c.id)}});
   board.appendChild(p);
+  if(state.defended.includes(c.id))addCellStatusIcon(board,c,"shield-symbol");
+  else if(visibleInfection)addCellStatusIcon(board,c,"virus-symbol");
+  if(isRevealed)addCellStatusIcon(board,c,"scan-symbol");
  });
  $("infectedCount").textContent=state.infectedCount??infections.length;$("detectsLeft").textContent=state.detectsLeft;
  const myTurn=(role===state.turn);
