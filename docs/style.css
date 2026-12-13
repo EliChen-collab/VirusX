@@ -260,3 +260,15 @@ button{border-radius:13px;transition:transform .16s,filter .16s,box-shadow .16s}
 .start-screen>.message{max-width:1000px;margin:10px auto 0}
 @media(max-width:760px){.start-screen{padding:22px 14px 48px}.start-hero{grid-template-columns:1fr;min-height:0;padding:28px 24px 8px}.start-art{min-height:205px}.orbit-one{width:190px}.orbit-two{width:150px}.art-cross{font-size:155px}.art-core{width:88px;height:88px;border-radius:23px}.art-core span{font-size:29px}.art-label{font-size:7px}.start-mode-grid{grid-template-columns:1fr}.start-mode-card>p{min-height:0}.start-footer{font-size:7px}}
 @media(max-width:480px){.start-copy h1{font-size:42px}.start-hero{padding:24px 18px 4px;border-radius:18px}.start-tags{gap:6px}.start-tags span{font-size:8px;padding:7px}.start-section-heading h2{font-size:22px}.start-mode-card{padding:20px 18px}.mode-controls{grid-template-columns:1fr}.start-footer{display:grid;grid-template-columns:1fr;gap:8px}.art-label{display:none}}
+
+/* Fix start-screen decorative text collisions and keep the emblem readable */
+.start-art{min-width:0;overflow:hidden}
+.art-core{transform:none!important;border-radius:50%!important;width:118px;height:118px;gap:3px}
+.art-core span,.art-core small{transform:none!important;display:block}
+.art-core span{font-size:38px;line-height:1}
+.art-core small{font-size:8px;line-height:1.45;margin:0}
+.art-cross{font-size:170px;pointer-events:none}
+.art-label{display:none!important}
+.start-tags{align-items:center}
+.start-tags span{white-space:normal;line-height:1.45}
+@media(max-width:760px){.art-core{width:94px;height:94px}.art-core span{font-size:31px}.art-cross{font-size:145px}}
