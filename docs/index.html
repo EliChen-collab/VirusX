@@ -21,7 +21,7 @@
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><title>Virus X — Human Body Strategy Game</title>
-  <link rel="stylesheet" href="style.css?v=20261213-controls2">
+  <link rel="stylesheet" href="style.css?v=20261213-controls3">
   <style>#soundToggle,#installApp{display:inline-flex!important;visibility:visible!important;opacity:1!important}</style>
 </head>
 <body>
@@ -96,8 +96,8 @@
     <p class="muted">This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.</p>
   </div></dialog>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="game.js?v=20261213-controls2"></script>
-  <script src="language.js?v=20261213-controls2"></script>
+  <script src="game.js?v=20261213-controls3"></script>
+  <script src="language.js?v=20261213-controls3"></script>
   <script>
   (() => {
     let deferredPrompt = null;
@@ -148,8 +148,9 @@
       }
     });
 
-    // Service-worker caching caused stale UI on some iPad installs.
-    // Remove only Virus X's own worker and cache, then reload once with fresh assets.
+    // Remove only Virus X's obsolete service worker and caches.
+    // Do NOT auto-reload here: the old worker can still control the current
+    // navigation and return its stale HTML, undoing the refreshed layout.
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.getRegistrations().then(async registrations => {
         const own = registrations.filter(registration =>
@@ -157,11 +158,9 @@
         );
         const cacheNames = "caches" in window ? await caches.keys() : [];
         const ownCaches = cacheNames.filter(name => name.startsWith("virus-x-pwa-"));
-        if (!own.length && !ownCaches.length) return;
         await Promise.all(own.map(registration => registration.unregister()));
         await Promise.all(ownCaches.map(name => caches.delete(name)));
-        location.reload();
-      }).catch(error => console.warn("Cache refresh skipped", error));
+      }).catch(error => console.warn("Cache cleanup skipped", error));
     }
   })();
   </script>
