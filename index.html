@@ -2,11 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101923"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><title>Virus X — Human Body Strategy Game</title>
-  <link rel="stylesheet" href="style.css?v=20261213-icons2">
+  <meta name="theme-color" content="#07111b">
+  <meta name="description" content="Virus X — a human-body strategy game. Play as the Virus or Immune System.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Virus X">
+  <link rel="manifest" href="/VirusX/manifest.webmanifest">
+  <link rel="icon" href="/VirusX/icon.svg?v=original" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/VirusX/icon-192-v2.png?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><title>Virus X — Human Body Strategy Game</title>
+  <link rel="stylesheet" href="style.css?v=20261213-controls4">
+  <style>#soundToggle,#installApp{display:inline-flex!important;visibility:visible!important;opacity:1!important}</style>
 </head>
 <body>
   <header class="topbar"><div class="brand"><span class="brand-mark">✚</span><div><b>VIRUS X</b><small>HUMAN BODY STRATEGY GAME</small></div></div><div class="top-actions"><label class="language-label" for="languageSelect">LANGUAGE</label><select id="languageSelect" class="language-select" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option><option value="fr">Français</option></select><span id="connection" class="connection">LOCAL GAME</span><button id="tutorialBtn" class="ghost">Tutorial</button><button id="rulesBtn" class="ghost">Rules</button></div></header>
+  <div class="utility-bar" role="group" aria-label="Game controls"><button id="soundToggle" class="ghost sound-toggle" type="button" aria-pressed="true">♫ Sound: On</button><button id="installApp" class="ghost install-app" type="button">↓ Install / Download</button></div>
   <main class="shell">
     <section id="setup" class="setup start-screen">
       <div class="start-hero">
@@ -77,6 +87,72 @@
     <p class="muted">This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.</p>
   </div></dialog>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="game.js?v=20261213-icons2"></script>
-  <script src="language.js?v=20261213-icons2"></script>
+  <script src="game.js?v=20261213-controls4"></script>
+  <script src="language.js?v=20261213-controls4"></script>
+  <script>
+  (() => {
+    let deferredPrompt = null;
+    const installButton = document.getElementById("installApp");
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent) && !isIOS;
+
+    // Keep the control visible in both browser and standalone/PWA mode.
+    installButton.hidden = false;
+    function updateInstallLabel() {
+      const language = document.getElementById("languageSelect")?.value || "en";
+      installButton.textContent = isIOS
+        ? (language === "zh-CN" ? "＋ 添加到主屏幕" : language === "fr" ? "＋ Ajouter à l’écran d’accueil" : "＋ Add to Home Screen")
+        : "＋ Install / Download";
+    }
+    updateInstallLabel();
+    document.getElementById("languageSelect")?.addEventListener("change", updateInstallLabel);
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredPrompt = event;
+      installButton.hidden = false;
+      installButton.textContent = "＋ Install";
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (isIOS) {
+        const language = document.getElementById("languageSelect")?.value || "en";
+        const instructions = language === "zh-CN"
+          ? "将 Virus X 添加到主屏幕：\n\n1. 请在 Safari 中打开此网站。\n2. 点击 Safari 底部的“分享”按钮（方框向上箭头）。\n3. 向下滚动并选择“添加到主屏幕”。\n4. 点击右上角“添加”。\n\n如果看不到“添加到主屏幕”，请确认你使用的是 Safari，而不是其他 App 的内置浏览器。"
+          : language === "fr"
+          ? "Pour ajouter Virus X à l’écran d’accueil :\n\n1. Ouvrez ce site dans Safari.\n2. Touchez le bouton Partager.\n3. Faites défiler et choisissez « Sur l’écran d’accueil ».\n4. Touchez « Ajouter ».\n\nSi l’option n’apparaît pas, ouvrez le site dans Safari plutôt que dans le navigateur intégré d’une autre app."
+          : "To add Virus X to your Home Screen:\n\n1. Open this website in Safari.\n2. Tap the Share button.\n3. Scroll down and choose “Add to Home Screen”.\n4. Tap “Add” in the top-right corner.\n\nIf you do not see that option, make sure you are using Safari, not another app’s built-in browser.";
+        alert(instructions);
+        return;
+      }
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        return;
+      }
+      if (isMac) {
+        alert("To install Virus X on Mac:\n\nSafari: choose File → Add to Dock.\nChrome or Edge: use the install icon in the address bar, or choose Install Virus X from the browser menu.");
+      } else {
+        alert("To install Virus X, open your browser menu and choose Install app or Add to Home Screen, if available.");
+      }
+    });
+
+    // Remove only Virus X's obsolete service worker and caches.
+    // Do NOT auto-reload here: the old worker can still control the current
+    // navigation and return its stale HTML, undoing the refreshed layout.
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.getRegistrations().then(async registrations => {
+        const own = registrations.filter(registration =>
+          new URL(registration.scope).pathname.startsWith("/VirusX/")
+        );
+        const cacheNames = "caches" in window ? await caches.keys() : [];
+        const ownCaches = cacheNames.filter(name => name.startsWith("virus-x-pwa-"));
+        await Promise.all(own.map(registration => registration.unregister()));
+        await Promise.all(ownCaches.map(name => caches.delete(name)));
+      }).catch(error => console.warn("Cache cleanup skipped", error));
+    }
+  })();
+  </script>
 </body></html>
