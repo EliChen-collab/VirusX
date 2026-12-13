@@ -49,6 +49,37 @@
     ["Room created. Share your LAN address and code","房间已创建。请分享你的局域网地址和房间代码"],["Joined room. You are the Immune System.","已加入房间。你是免疫系统。"],
     ["A normal infection takes one hit; a takeover infection takes two.","普通感染需要命中一次；被占领的感染需要命中两次。"]
   ];
+  translations.push(
+    ["STRATEGY · SURVIVAL · SCIENCE","策略 · 生存 · 科学"],
+    ["THE BODY IS","人体就是"],
+    ["THE BATTLEFIELD.","战场。"],
+    ["One body. Two sides. Spread the outbreak as the Virus, or defend every region as the Immune System.","一个身体，两大阵营。扮演病毒扩散感染，或扮演免疫系统守护身体的每个部位。"],
+    ["✚ 6 BODY REGIONS","✚ 六大身体区域"],
+    ["◈ TURN-BASED STRATEGY","◈ 回合制策略"],
+    ["⌁ PLAY YOUR WAY","⌁ 选择你的玩法"],
+    ["OUTBREAK","疫情爆发"],
+    ["PROTOCOL","行动协议"],
+    ["VIRUS DETECTED","检测到病毒"],
+    ["SYSTEM ACTIVE","系统运行中"],
+    ["CHOOSE YOUR EXPERIENCE","选择游戏模式"],
+    ["Enter the arena","进入战场"],
+    ["MODE 01","模式 01"],
+    ["MODE 02","模式 02"],
+    ["Train your strategy against the computer. Choose your side and set the challenge.","与电脑对战，磨练策略。选择阵营并设置难度。"],
+    ["Challenge another player online. Create a room or join with a room code.","在线挑战其他玩家。创建房间或使用房间代码加入。"],
+    ["CHOOSE YOUR SIDE","选择你的阵营"],
+    ["BOT DIFFICULTY","电脑难度"],
+    ["Start solo match","开始单人对战"],
+    ["HOST SIDE","房主阵营"],
+    ["IMMUNE DETECTIONS / TURN","免疫系统每回合检测次数"],
+    ["Create online room","创建在线房间"],
+    ["OR JOIN AN EXISTING ROOM","或加入已有房间"],
+    ["ENTER ROOM CODE","输入房间代码"],
+    ["Both players need an internet connection. Share your 6-character room code.","双方都需要互联网连接。请分享你的 6 位房间代码。"],
+    ["GAME SYSTEM READY","游戏系统已就绪"],
+    ["CONTAIN THE OUTBREAK","遏制病毒爆发"],
+    ["SELECT A MODE TO BEGIN","选择模式以开始"]
+  );
   const originals = new WeakMap();
   const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
   let language = "en";
