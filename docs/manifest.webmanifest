@@ -15,16 +15,10 @@
   ],
   "icons": [
     {
-      "src": "/VirusX/icon-192-v2.png?v=2",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "/VirusX/icon.svg?v=original",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "/VirusX/icon-192-v2.png?v=2",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
