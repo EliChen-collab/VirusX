@@ -330,3 +330,37 @@ h1{letter-spacing:-.045em}
 
 /* Installable app control */
 .install-app{border-color:#39717a;color:#8ce9df;background:#102b35}.install-app[hidden]{display:none!important}
+
+
+/* iPad/tablet Safari layout hardening — presentation only */
+@media (min-width:761px) and (max-width:1100px){
+  .start-screen{max-width:100%;padding:24px 16px 44px}
+  .start-hero{
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    min-height:0;
+    padding:28px 30px 12px;
+    margin-bottom:24px;
+    background:radial-gradient(ellipse at 50% 75%,#087bdf55 0,transparent 55%),linear-gradient(135deg,#071b61,#0b318b 58%,#10105b);
+  }
+  .start-copy{min-width:0}
+  .start-copy .intro{max-width:650px;margin:0;line-height:1.7}
+  .start-tags{gap:8px 10px;margin-top:18px}
+  .start-tags span{white-space:normal;line-height:1.45}
+  .start-art{display:grid;min-height:190px;width:100%;overflow:hidden}
+  .orbit-one{width:175px}
+  .orbit-two{width:135px}
+  .art-core{width:92px;height:92px}
+  .art-core span{font-size:31px}
+  .art-cross{font-size:145px}
+  .start-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .start-mode-card{min-width:0;padding:20px 18px}
+  .mode-controls{grid-template-columns:minmax(0,1fr)}
+  .topbar{padding-left:18px;padding-right:18px}
+  .top-actions{gap:7px}
+}
+@supports (-webkit-touch-callout:none){
+  html,body{min-height:-webkit-fill-available}
+  .start-hero,.start-mode-card{ -webkit-backdrop-filter:none; }
+  .start-art{isolation:isolate}
+}
