@@ -327,3 +327,6 @@ h1{letter-spacing:-.045em}
 [lang="fr"] .board-top,[lang="fr"] .stat-row small{
   font-family:"DM Mono","Inter",monospace;
 }
+
+/* Installable app control */
+.install-app{border-color:#39717a;color:#8ce9df;background:#102b35}.install-app[hidden]{display:none!important}
