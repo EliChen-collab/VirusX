@@ -104,14 +104,10 @@
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent) && !isIOS;
-    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
-    if (isStandalone) {
-      installButton.hidden = true;
-    } else {
-      installButton.hidden = false;
-      installButton.textContent = isIOS ? "↓ Download" : "＋ Install";
-    }
+    // Keep the control visible in both browser and standalone/PWA mode.
+    installButton.hidden = false;
+    installButton.textContent = isIOS ? "↓ Download" : "＋ Install / Download";
 
     window.addEventListener("beforeinstallprompt", event => {
       event.preventDefault();
@@ -136,10 +132,6 @@
       } else {
         alert("To install Virus X, open your browser menu and choose Install app or Add to Home Screen, if available.");
       }
-    });
-
-    window.addEventListener("appinstalled", () => {
-      installButton.hidden = true;
     });
 
     if ("serviceWorker" in navigator && location.protocol === "https:") {
