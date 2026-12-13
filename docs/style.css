@@ -378,3 +378,10 @@ h1{letter-spacing:-.045em}
 
 /* Purple infection identity: the virus glyph is the primary status cue. */
 .cell.infected{fill:#9257ed!important;fill-opacity:.2!important;stroke:#c4a5ff!important;filter:drop-shadow(0 0 7px #9b6bff88)!important}
+
+
+/* Status symbols are the primary board language; keep cell fills subtle. */
+.cell.infected{fill:#9257ed!important;fill-opacity:.13!important;stroke:#c4a5ff!important;stroke-width:6!important;filter:drop-shadow(0 0 7px #9b6bff88)!important}
+.cell.defended{fill:#35e6a0!important;fill-opacity:.12!important;stroke:#55eab0!important;stroke-width:5!important;filter:drop-shadow(0 0 5px #18d99455)!important}
+.cell.revealed{fill:#2563eb!important;fill-opacity:.2!important;stroke:#55cfff!important;stroke-width:8!important;filter:drop-shadow(0 0 9px #2563eb99)!important}
+.cell.weakened{stroke:#ffd166!important;stroke-width:8!important;stroke-dasharray:9 5!important}
