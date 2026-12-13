@@ -536,3 +536,60 @@ header.topbar > .install-app{
 
 /* Critical header controls must remain visible across viewport sizes. */
 #soundToggle,#installApp{display:inline-flex!important;visibility:visible!important;opacity:1!important;}
+
+
+/* Stable header control layout: isolate Sound and Install from the crowded nav row. */
+header.topbar .header-tools{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  flex-wrap:wrap!important;
+  gap:9px!important;
+  min-width:0!important;
+  overflow:visible!important;
+  position:relative!important;
+  z-index:20!important;
+}
+header.topbar .header-tools #soundToggle,
+header.topbar .header-tools #installApp{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:42px!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  position:relative!important;
+  z-index:21!important;
+}
+header.topbar .header-tools #installApp{
+  border:1px solid #65e6ff!important;
+  background:linear-gradient(135deg,#0878e8,#1645bd)!important;
+  color:#fff!important;
+  box-shadow:0 5px 18px #0878e866!important;
+}
+@media(max-width:1100px){
+  header.topbar .header-tools{
+    width:100%!important;
+    justify-content:flex-start!important;
+    padding:2px 0 4px!important;
+  }
+}
+@media(max-width:560px){
+  header.topbar .header-tools{gap:8px!important}
+  header.topbar .header-tools #installApp{
+    flex:1 1 100%!important;
+    width:100%!important;
+    min-height:46px!important;
+  }
+  header.topbar .header-tools #soundToggle{
+    flex:0 0 auto!important;
+  }
+}
