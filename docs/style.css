@@ -593,3 +593,42 @@ header.topbar .header-tools #installApp{
     flex:0 0 auto!important;
   }
 }
+
+
+/* Independent utility toolbar: outside the responsive navigation header. */
+.utility-bar{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:100%;
+  min-height:58px;
+  padding:8px clamp(16px,3vw,48px);
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  background:linear-gradient(90deg,#08134b,#102c82,#111052);
+  border-bottom:1px solid #397bff;
+  position:relative;
+  z-index:30;
+}
+.utility-bar button{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:10px 16px;
+  border:1px solid #65e6ff;
+  border-radius:12px;
+  color:#fff;
+  background:linear-gradient(135deg,#0878e8,#1645bd);
+  font-weight:800;
+  white-space:nowrap;
+}
+.utility-bar #soundToggle{background:#14276c;border-color:#4778ed}
+@media(max-width:560px){
+  .utility-bar{padding:8px 14px;justify-content:stretch;flex-wrap:wrap}
+  .utility-bar #soundToggle{flex:0 0 auto}
+  .utility-bar #installApp{flex:1 1 100%;width:100%;min-height:48px}
+}
