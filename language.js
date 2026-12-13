@@ -1,0 +1,98 @@
+(() => {
+  const translations = [
+    ["HUMAN BODY STRATEGY GAME","人体策略游戏"],["CONTAIN THE OUTBREAK","遏制病毒爆发"],["One body.","一个身体。"],["Two sides.","两大阵营。"],
+    ["Infect the body part by part, or find every hidden infection before the outbreak spreads.","逐步感染身体各部位，或在疫情扩散前找出所有隐藏感染。"],
+    ["Play vs Bot","人机对战"],["Practice alone against the computer.","独自与电脑练习。"],["Choose your side","选择你的阵营"],["Immune System","免疫系统"],["Virus","病毒"],
+    ["Immune detection difficulty","免疫检测难度"],["Easy · 4 detects","简单 · 4 次检测"],["Medium · 3 detects","中等 · 3 次检测"],["Hard · 2 detects","困难 · 2 次检测"],["Start game","开始游戏"],
+    ["Online Multiplayer","在线多人游戏"],["Play Virus X with another person over the internet. No downloads or server setup required.","通过互联网与其他玩家进行 Virus X 对战，无需下载或搭建服务器。"],
+    ["Host a match · choose your side","创建对局 · 选择你的阵营"],["Immune detection attempts per turn","免疫系统每回合检测次数"],["detection","次检测"],["Create online room","创建在线房间"],
+    ["Join a match · enter room code","加入对局 · 输入房间代码"],["Join","加入"],["ROOM CODE","房间代码"],["Share your room code with your opponent. Both players need an internet connection.","将房间代码分享给对手。双方都需要连接互联网。"],
+    ["Tutorial","教程"],["Rules","规则"],["LIVE MATCH","正在对局"],["Exit","退出"],["BODY MAP","人体地图"],["YOUR TURN","你的回合"],["OPPONENT","对手回合"],
+    ["Infection","感染"],["Defended","已防护"],["Selected / detected","已选择 / 已检测"],["Revealed / weakened","已揭示 / 已削弱"],["CURRENT PHASE","当前阶段"],
+    ["Your turn","你的回合"],["Choose a cell on the body map.","在人体地图上选择一个格子。"],["DETECTS LEFT","剩余检测次数"],["INFECTED","感染格数"],
+    ["Infection coverage","感染覆盖情况"],["Virus needs one active infection in every body part.","病毒必须在身体每个部位至少保留一处有效感染。"],
+    ["Select a square to take your turn.","选择一个方格来执行回合。"],["Take Over Protected Cell","占领已防护格"],["Coach Bot","教练机器人"],["LIVE GAME ADVICE","实时游戏建议"],
+    ["I will explain your turn and suggest what to consider.","我会解释当前回合，并给出行动建议。"],["Explain my current goal","解释当前目标"],["New game","新游戏"],
+    ["FIRST-TIME GUIDE","新手指南"],["Welcome to Virus X","欢迎来到 Virus X"],["How to play","游戏规则"],["Back","上一步"],["Next","下一步"],["Start playing","开始游戏"],
+    ["Virus wins","病毒获胜"],["Immune System wins","免疫系统获胜"],["Draw","平局"],["The match is complete.","对局已结束。"],
+    ["Virus infects","病毒进行感染"],["Immune System detects","免疫系统进行检测"],["Choose one available cell to infect.","选择一个未被占用的格子进行感染。"],
+    ["Choose a cell to scan. You have ","选择一个格子进行检测。剩余检测次数："],[" detection(s) left."," 次。"],["Start a new game to play again.","开始新游戏即可再次游玩。"],
+    ["Click an unprotected cell to infect it.","点击一个未受保护的格子进行感染。"],["Click a cell to detect whether it contains a virus.","点击格子，检测其中是否存在病毒。"],
+    ["Infect one available cell each turn.","每回合感染一个可用格子。"],["Every 3 rounds, the Virus can take over one protected cell.","每 3 回合，病毒可以占领一个已防护格子。"],
+    ["The taken-over cell becomes infected, and the Immune System must hit it twice to protect it again.","被占领的格子会变为感染状态，免疫系统必须成功检测两次才能重新防护。"],
+    ["Win by maintaining at least one active infection in all six body parts.","在身体全部六个部位都保持至少一处有效感染即可获胜。"],
+    ["You get 3 detection attempts per turn","每回合有 3 次检测机会"],["Select cells to scan.","选择格子进行扫描。"],["A normal hit removes the infection and protects that cell.","普通命中会清除感染并保护该格子。"],
+    ["A taken-over cell needs 2 hits to restore protection.","被占领的格子需要命中 2 次才能恢复防护。"],["Every 4 rounds, one random infected cell is revealed to the Immune System.","每 4 回合，系统会向免疫系统揭示一个随机感染格子。"],
+    ["Misses use an attempt.","未命中也会消耗一次检测机会。"],["If all active infections are cleared, the Immune System wins.","清除所有有效感染后，免疫系统获胜。"],
+    ["Body parts","身体部位"],["Head","头部"],["Left arm","左臂"],["Right arm","右臂"],["Body","躯干"],["Left leg","左腿"],["Right leg","右腿"],
+    ["No virus found at","此处未发现病毒："],["Hit!","命中！"],["is now protected.","现已受到保护。"],["Hit 1/2!","命中 1/2！"],["is still infected. Scan it again to restore protection.","仍处于感染状态。再次检测即可恢复防护。"],
+    ["You already checked that cell, it has no virus right now","你已经检查过这个格子，目前这里没有病毒"],["That cell is already infected. Choose another.","该格子已经被感染，请选择其他格子。"],
+    ["That cell is protected. Your takeover ability is available every 3 rounds.","该格子已受到保护。病毒每 3 回合可以使用一次占领能力。"],
+    ["Takeover activated. Choose one protected cell on the board.","占领能力已启动。请在棋盘上选择一个已防护格子。"],["Takeover selection cancelled.","已取消占领选择。"],
+    ["Infection placed.","已放置感染。"],["Special reveal! The virus is at","特殊揭示！病毒位于"],["Virus reveal:","病毒揭示："],["is infected!","已被感染！"],
+    ["Virus remains active. Virus may infect another cell.","病毒仍然存在。病毒可以感染另一个格子。"],["The Virus wins by cell majority.","病毒因感染格子数量较多而获胜。"],
+    ["The Immune System wins by cell majority or by eliminating all infections.","免疫系统因防护格子数量较多或清除所有感染而获胜。"],
+    ["The game is a draw: protected and infected cell counts are equal.","游戏平局：已防护格子与感染格子数量相同。"],
+    ["Your opponent is taking their turn.","对手正在行动。"],["Wait for your turn.","请等待你的回合。"],["Connection lost. Reconnect to the room.","连接已断开，请重新加入房间。"],
+    ["No virus found","未发现病毒"],["Coach:","教练："],["Your goal:","你的目标："],["spread into every body region.","感染身体的每一个部位。"],["Regions still without infection:","尚未出现感染的部位："],
+    ["A virus cell has been revealed in blue:","蓝色格子已揭示病毒位置："],["Scan that exact square now to remove the infection.","现在请检测该格子以清除感染。"],["If it is a takeover cell, it takes two hits.","如果这是被占领的格子，则需要命中两次。"],
+    ["This is your last detection attempt.","这是你最后一次检测机会。"],["Choose carefully.","请谨慎选择。"],["A reveal happens every fourth round.","每 4 回合会揭示一个感染格子。"],
+    ["Each scan costs one attempt, even on a miss.","每次扫描都会消耗一次机会，即使未命中也是如此。"],["Watch for gold highlights","留意金色高亮格子"],["gold-highlighted","金色高亮的"],
+    ["The board has six regions:","棋盘分为六个部位："],["Each outlined square is a cell you can select.","每个方框都是一个可选择的格子。"],["Orange","橙色"],["green","绿色"],["blue","蓝色"],["marks the special every-4-round revealed virus cell","表示每 4 回合揭示的病毒格子"],["gold marks a weakened takeover cell.","金色表示被占领后受到削弱的格子。"],
+    ["The Virus turn","病毒回合"],["The Immune System turn","免疫系统回合"],["Rounds and winning","回合与胜利条件"],["Click one available square to infect it.","点击一个可用格子进行感染。"],["You cannot normally infect a protected square.","通常不能感染已受到保护的格子。"],
+    ["A round has a Virus turn followed by the Immune System's detection turn.","每回合先由病毒行动，然后由免疫系统检测。"],
+    ["If the Virus has no legal cell left to infect or take over, the game compares protected and infected cell counts: the larger count wins; equal counts mean a draw.","如果病毒没有可感染或占领的格子，游戏将比较已防护格子与感染格子的数量：数量较多的一方获胜，数量相同则为平局。"],
+    ["Focus on","重点关注"],["All six regions are covered.","六个部位都已出现感染。"],["Maintain your advantage.","保持优势。"],["The match is finished.","对局已经结束。"],
+    ["Your opponent is taking their turn. Watch the board and infection-coverage panel.","对手正在行动。请留意棋盘和感染覆盖情况。"],["Wait for your opponent to finish.","请等待对手完成回合。"],
+    ["No active infections remain.","已无有效感染。"],["Room not found. Check the code and try again.","找不到房间，请检查代码后重试。"],["Enter the 6-character room code.","请输入 6 位房间代码。"],
+    ["Creating room…","正在创建房间…"],["Connecting to room","正在连接房间"],["Connected. Syncing match…","已连接，正在同步对局…"],["Host disconnected.","房主已断开连接。"],
+    ["Room created. Share your LAN address and code","房间已创建。请分享你的局域网地址和房间代码"],["Joined room. You are the Immune System.","已加入房间。你是免疫系统。"],
+    ["A normal infection takes one hit; a takeover infection takes two.","普通感染需要命中一次；被占领的感染需要命中两次。"]
+  ];
+  const originals = new WeakMap();
+  const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
+  let language = "en";
+  function translate(value) {
+    if (language !== "zh-CN" || !value) return value;
+    let result = value;
+    for (const [en,zh] of replacements) result = result.split(en).join(zh);
+    return result;
+  }
+  function translateNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!originals.has(node)) originals.set(node,node.nodeValue);
+      const next=translate(originals.get(node));
+      if(node.nodeValue!==next)node.nodeValue=next;
+    } else if(node.nodeType===Node.ELEMENT_NODE) {
+      for(const attr of ["placeholder","aria-label","title"]) {
+        if(node.hasAttribute(attr)) {
+          let saved=originals.get(node);
+          if(!saved){saved={};originals.set(node,saved);}
+          const key="attr:"+attr;
+          if(!(key in saved))saved[key]=node.getAttribute(attr);
+          const next=translate(saved[key]);
+          if(node.getAttribute(attr)!==next)node.setAttribute(attr,next);
+        }
+      }
+      for(const child of node.childNodes)translateNode(child);
+    }
+  }
+  function applyLanguage(next) {
+    language=next==="zh-CN"?"zh-CN":"en";
+    document.documentElement.lang=language;
+    translateNode(document.body);
+    try{localStorage.setItem("virusX_language",language)}catch(e){}
+  }
+  const selector=document.getElementById("languageSelect");
+  let initial="en";
+  try{initial=localStorage.getItem("virusX_language")||"en"}catch(e){}
+  if(selector){selector.value=initial;selector.addEventListener("change",()=>applyLanguage(selector.value));}
+  const observer=new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==="characterData")translateNode(record.target);
+      else for(const node of record.addedNodes)translateNode(node);
+    }
+  });
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  applyLanguage(initial);
+})();
