@@ -270,6 +270,28 @@
     ["A normal infection takes one hit; a takeover infection takes two.","Une infection normale nécessite une détection réussie ; une infection prise nécessite deux détections réussies."]
   ];
 
+  french.push(
+["Virus X — Human Body Strategy Game","Virus X — Jeu de stratégie du corps humain"],
+    ["LANGUAGE","LANGUE"],
+    ["LOCAL GAME","PARTIE LOCALE"],
+    ["← Exit","← Quitter"],
+    ["● LIVE","● EN DIRECT"],
+    ["Next →","Suivant →"],
+    ["1 detection","1 détection"],
+    ["2 detections","2 détections"],
+    ["3 detections","3 détections"],
+    ["4 detections","4 détections"],
+    ["5 detections","5 détections"],
+    ["6 detections","6 détections"],
+    ["7 detections","7 détections"],
+    ["8 detections","8 détections"],
+    ["9 detections","9 détections"],
+    ["10 detections","10 détections"],
+    ["Infect one available cell each turn. Every 3 rounds, the Virus can take over one protected cell. The taken-over cell becomes infected, and the Immune System must hit it twice to protect it again. Win by maintaining at least one active infection in all six body parts.","Infectez une case disponible à chaque tour. Tous les 3 tours, le Virus peut prendre le contrôle d’une case protégée. La case ainsi prise devient infectée ; le Système immunitaire doit la toucher deux fois pour la protéger à nouveau. Gagnez en maintenant au moins une infection active dans chacune des six parties du corps."],
+    ["You get 3 detection attempts per turn (Easy bot: 4, Medium: 3, Hard: 2). Select cells to scan. A normal hit removes the infection and protects that cell. A taken-over cell needs 2 hits to restore protection. Every 4 rounds, one random infected cell is revealed to the Immune System. Misses use an attempt. If all active infections are cleared, the Immune System wins.","Vous disposez de 3 tentatives de détection par tour (ordinateur facile : 4, moyen : 3, difficile : 2). Sélectionnez des cases à analyser. Une détection réussie élimine l’infection et protège la case. Une case prise nécessite 2 détections réussies pour rétablir sa protection. Tous les 4 tours, une case infectée aléatoire est révélée au Système immunitaire. Une tentative est consommée même en cas d’échec. Si toutes les infections actives sont éliminées, le Système immunitaire gagne."],
+    ["Head (including neck), left arm, right arm, body (including the middle waist cell), left leg and right leg (including the two outer waist cells).","Tête (cou compris), bras gauche, bras droit, torse (y compris la case centrale de la taille), jambe gauche et jambe droite (y compris les deux cases extérieures de la taille)."],
+    ["This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.","Cette première version jouable adapte les règles écrites à un système au tour par tour. Si vous donnez un autre sens à « détecter tous les virus », nous pourrons ajuster la condition de victoire."]
+  );
   const originals = new WeakMap();
   const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
   let language = "en";
