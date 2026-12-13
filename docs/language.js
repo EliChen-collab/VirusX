@@ -102,6 +102,7 @@
   }
   function translateNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
+      if (node.parentElement && node.parentElement.tagName === "OPTION") return;
       if (!originals.has(node)) originals.set(node,node.nodeValue);
       const next=translate(originals.get(node));
       if(node.nodeValue!==next)node.nodeValue=next;
@@ -124,29 +125,38 @@
     document.documentElement.lang=language;
     translateNode(document.body);
     try{localStorage.setItem("virusX_language",language)}catch(e){}
+    refreshSelectOptions();
   }
   const selector=document.getElementById("languageSelect");
   let initial="en";
   try{initial=localStorage.getItem("virusX_language")||"en"}catch(e){}
   if(selector){selector.value=initial;selector.addEventListener("change",()=>applyLanguage(selector.value));}
-  function refreshDifficultyOptions(){
+  function refreshSelectOptions(){
     const role=document.getElementById("botRole");
     const difficulty=document.getElementById("difficulty");
-    if(!role||!difficulty)return;
-    const counts=role.value==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};
-    for(const option of difficulty.options){
-      const n=counts[option.value];
-      if(n===undefined)continue;
-      const level=option.value[0].toUpperCase()+option.value.slice(1);
-      const english=level+" · "+n+" detects";
-      const chinese=({Easy:"简单",Medium:"中等",Hard:"困难"}[level])+" · "+n+" 次检测";
-      option.textContent=language==="zh-CN"?chinese:english;
+    const hostDetects=document.getElementById("hostDetects");
+    if(role&&difficulty){
+      const counts=role.value==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};
+      for(const option of difficulty.options){
+        const n=counts[option.value];
+        if(n===undefined)continue;
+        const level=option.value[0].toUpperCase()+option.value.slice(1);
+        const zh=({Easy:"简单",Medium:"中等",Hard:"困难"}[level]);
+        option.textContent=language==="zh-CN"?zh+" · "+n+" 次检测":level+" · "+n+" "+(n===1?"detect":"detects");
+      }
+    }
+    if(hostDetects){
+      for(const option of hostDetects.options){
+        const n=Number(option.value);
+        if(!Number.isFinite(n)||n<1)continue;
+        option.textContent=language==="zh-CN"?n+" 次检测":n+" "+(n===1?"detection":"detections");
+      }
     }
   }
   const roleSelector=document.getElementById("botRole");
-  if(roleSelector)roleSelector.addEventListener("change",refreshDifficultyOptions);
+  if(roleSelector)roleSelector.addEventListener("change",refreshSelectOptions);
   applyLanguage(initial);
-  refreshDifficultyOptions();
+  refreshSelectOptions();
   const observer=new MutationObserver(records=>{
     for(const record of records){
       if(record.type==="characterData")translateNode(record.target);
