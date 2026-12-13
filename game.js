@@ -173,6 +173,7 @@ function startBot(){playSound("click");guidedTutorial=false;mode="bot";role=$("b
 function scheduleBot(){if(mode!=="bot"||state.gameOver||botBusy)return;const botTurn=role==="virus"?"immune":"virus";if(state.turn!==botTurn)return;botBusy=true;setTimeout(()=>{if(mode!=="bot"||state.gameOver){botBusy=false;return}if(botTurn==="virus"){const activeRegions=new Set(state.infections.map(id=>cells.find(c=>c.id===id)?.region));const takeoverReady=state.round%3===0&&state.takeoverUsedRound!==state.round;let options=takeoverReady&&state.defended.length?state.defended.map(id=>cells.find(c=>c.id===id)).filter(Boolean):cells.filter(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));let preferred=options.filter(c=>!activeRegions.has(c.region));if(preferred.length&&botDifficulty!=="easy")options=preferred;const pick=options[Math.floor(Math.random()*options.length)];if(pick)localMove(pick.id)}else{let scans=0;const scannedThisTurn=new Set();while(state.turn==="immune"&&!state.gameOver&&state.detectsLeft>0){const coveredRegions=new Set(regions.filter(([,key])=>state.infections.some(id=>cells.some(c=>c.id===id&&c.region===key))).map(([,key])=>key));let choices=cells.filter(c=>coveredRegions.has(c.region)&&!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));if(!choices.length)choices=cells.filter(c=>!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));let pick=choices[Math.floor(Math.random()*choices.length)];if(!pick)break;scannedThisTurn.add(pick.id);localMove(pick.id);scans++;if(state.turn!=="immune")break}}botBusy=false;render()},650)}
 
 function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function normalizeRoomCode(value){return String(value||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6)}
 function closePeer(){try{if(peerConn){peerConn.close();peerConn=null}if(peer){peer.destroy();peer=null}}catch(e){}}
 function broadcastState(){if(isOnlineHost&&peerConn&&peerConn.open)peerConn.send({type:"state",state})}
 function beginOnlineGame(host){
@@ -198,7 +199,7 @@ function hostOnlineRoom(){
 }
 function joinOnlineRoom(){
  playSound("click");if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
- const code=$("roomCode").value.trim().toUpperCase();
+ const code=normalizeRoomCode($("roomCode").value);
  if(!/^[A-Z0-9]{6}$/.test(code)){$("setupMessage").textContent="Enter the 6-character room code.";return}
  closePeer();roomCode=code;isOnlineHost=false;
  $("setupMessage").textContent="Connecting to room "+code+"…";
@@ -218,7 +219,7 @@ async function newLanGame(){if(mode==="online"){resetOnlineGame();return}if(mode
 $("soundToggle")?.addEventListener("click",()=>{soundEnabled=!soundEnabled;try{localStorage.setItem("virusX_sound_enabled",String(soundEnabled))}catch(e){}updateSoundButton();if(soundEnabled)playSound("click")});
 $("languageSelect")?.addEventListener("change",updateSoundButton);updateSoundButton();
 $("takeoverBtn")?.addEventListener("click",()=>{if(!state||state.gameOver||state.turn!=="virus"||state.round%3!==0||state.takeoverUsedRound===state.round||!state.defended.length)return;takeoverSelectMode=!takeoverSelectMode;render();say(takeoverSelectMode?"Takeover activated. Choose one protected cell on the board.":"Takeover selection cancelled.");});
-$("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",hostOnlineRoom);$("joinRoom")?.addEventListener("click",joinOnlineRoom);$("leaveGame").addEventListener("click",()=>{guidedTutorial=false;showSetup()});$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));
+$("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",hostOnlineRoom);$("joinRoom")?.addEventListener("click",joinOnlineRoom);$("leaveGame").addEventListener("click",()=>{guidedTutorial=false;showSetup()});$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=normalizeRoomCode(e.target.value));
 
 // Guided, playable first-time tutorial
 function renderTutorial(){
