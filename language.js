@@ -91,13 +91,194 @@
     ["left leg","左腿"],
     ["right leg","右腿"]
   );
+
+  const french = [
+    ["HUMAN BODY STRATEGY GAME","JEU DE STRATÉGIE DU CORPS HUMAIN"],
+    ["CONTAIN THE OUTBREAK","CONTENEZ L’ÉPIDÉMIE"],
+    ["STRATEGY · SURVIVAL · SCIENCE","STRATÉGIE · SURVIE · SCIENCE"],
+    ["THE BODY IS","LE CORPS EST"],
+    ["THE BATTLEFIELD.","LE CHAMP DE BATAILLE."],
+    ["One body. Two sides. Spread the outbreak as the Virus, or defend every region as the Immune System.","Un corps. Deux camps. Propagez l’infection en incarnant le Virus ou protégez chaque région avec le Système immunitaire."],
+    ["✚ 6 BODY REGIONS","✚ 6 RÉGIONS DU CORPS"],
+    ["◈ TURN-BASED STRATEGY","◈ STRATÉGIE AU TOUR PAR TOUR"],
+    ["⌁ PLAY YOUR WAY","⌁ À VOUS DE JOUER"],
+    ["OUTBREAK","ÉPIDÉMIE"],
+    ["PROTOCOL","PROTOCOLE"],
+    ["VIRUS DETECTED","VIRUS DÉTECTÉ"],
+    ["SYSTEM ACTIVE","SYSTÈME ACTIF"],
+    ["CHOOSE YOUR EXPERIENCE","CHOISISSEZ VOTRE MODE DE JEU"],
+    ["Enter the arena","Entrez dans l’arène"],
+    ["MODE 01","MODE 01"],
+    ["MODE 02","MODE 02"],
+    ["Play vs Bot","Jouer contre l’ordinateur"],
+    ["Train your strategy against the computer. Choose your side and set the challenge.","Entraînez votre stratégie contre l’ordinateur. Choisissez votre camp et le niveau de difficulté."],
+    ["CHOOSE YOUR SIDE","CHOISISSEZ VOTRE CAMP"],
+    ["BOT DIFFICULTY","DIFFICULTÉ DE L’ORDINATEUR"],
+    ["Immune System","Système immunitaire"],
+    ["Virus","Virus"],
+    ["Easy · 4 detects","Facile · 4 détections"],
+    ["Medium · 3 detects","Moyen · 3 détections"],
+    ["Hard · 2 detects","Difficile · 2 détections"],
+    ["Easy · 2 detects","Facile · 2 détections"],
+    ["Hard · 4 detects","Difficile · 4 détections"],
+    ["Start solo match","Lancer une partie solo"],
+    ["Online Multiplayer","Multijoueur en ligne"],
+    ["Challenge another player online. Create a room or join with a room code.","Affrontez un autre joueur en ligne. Créez une salle ou rejoignez-en une avec un code."],
+    ["HOST SIDE","CAMP DE L’HÔTE"],
+    ["IMMUNE DETECTIONS / TURN","DÉTECTIONS DU SYSTÈME IMMUNITAIRE / TOUR"],
+    ["Create online room","Créer une salle en ligne"],
+    ["OR JOIN AN EXISTING ROOM","OU REJOINDRE UNE SALLE"],
+    ["ENTER ROOM CODE","SAISISSEZ LE CODE DE LA SALLE"],
+    ["Join","Rejoindre"],
+    ["Both players need an internet connection. Share your 6-character room code.","Les deux joueurs doivent être connectés à Internet. Partagez le code de salle à 6 caractères."],
+    ["GAME SYSTEM READY","SYSTÈME DE JEU PRÊT"],
+    ["SELECT A MODE TO BEGIN","CHOISISSEZ UN MODE POUR COMMENCER"],
+    ["Tutorial","Tutoriel"],
+    ["Rules","Règles"],
+    ["LIVE MATCH","PARTIE EN COURS"],
+    ["Exit","Quitter"],
+    ["BODY MAP","CARTE DU CORPS"],
+    ["YOUR TURN","À VOUS DE JOUER"],
+    ["OPPONENT","ADVERSAIRE"],
+    ["Infection","Infection"],
+    ["Defended","Protégé"],
+    ["Selected / detected","Sélectionné / détecté"],
+    ["Revealed / weakened","Révélé / affaibli"],
+    ["CURRENT PHASE","PHASE ACTUELLE"],
+    ["Your turn","À votre tour"],
+    ["Choose a cell on the body map.","Choisissez une case sur la carte du corps."],
+    ["DETECTS LEFT","DÉTECTIONS RESTANTES"],
+    ["INFECTED","INFECTÉES"],
+    ["Infection coverage","Couverture de l’infection"],
+    ["Virus needs one active infection in every body part.","Le Virus doit maintenir au moins une infection active dans chaque partie du corps."],
+    ["Select a square to take your turn.","Sélectionnez une case pour jouer votre tour."],
+    ["Take Over Protected Cell","Prendre le contrôle d’une case protégée"],
+    ["Coach Bot","Coach virtuel"],
+    ["LIVE GAME ADVICE","CONSEILS EN DIRECT"],
+    ["I will explain your turn and suggest what to consider.","Je vous expliquerai votre tour et vous proposerai des pistes de réflexion."],
+    ["Explain my current goal","Expliquer mon objectif actuel"],
+    ["New game","Nouvelle partie"],
+    ["FIRST-TIME GUIDE","GUIDE POUR DÉBUTER"],
+    ["Welcome to Virus X","Bienvenue dans Virus X"],
+    ["How to play","Comment jouer"],
+    ["Back","Retour"],
+    ["Next","Suivant"],
+    ["Start playing","Commencer à jouer"],
+    ["Learn by playing","Apprenez en jouant"],
+    ["No long reading. You will play two short guided turns on the real board.","Pas de longues explications : vous allez jouer deux courts tours guidés sur le vrai plateau."],
+    ["First, play as the","Vous jouerez d’abord le rôle du"],
+    [" and spread into another body part. Then play as the "," et propagerez l’infection dans une autre partie du corps. Ensuite, vous jouerez le rôle du "],
+    [" and find a revealed infection. After that, you can start a normal full match."," et repérerez une infection révélée. Vous pourrez ensuite commencer une vraie partie."],
+    ["Start guided practice →","Commencer l’entraînement guidé →"],
+    ["You learned the basics!","Vous connaissez maintenant les bases !"],
+    ["You have tried both sides:","Vous avez essayé les deux camps :"],
+    ["Now start a normal match. You can choose which side to play in the setup screen.","Commencez maintenant une partie normale. Vous pourrez choisir votre camp sur l’écran de configuration."],
+    ["Start a full match →","Commencer une partie complète →"],
+    ["Ready","Prêt"],
+    ["Practice 1 / 2","Entraînement 1 / 2"],
+    ["Practice 2 / 2","Entraînement 2 / 2"],
+    ["Finished","Terminé"],
+    ["Virus wins","Le Virus gagne"],
+    ["Immune System wins","Le Système immunitaire gagne"],
+    ["Draw","Match nul"],
+    ["The match is complete.","La partie est terminée."],
+    ["Virus infects","Le Virus infecte"],
+    ["Immune System detects","Le Système immunitaire détecte"],
+    ["Choose one available cell to infect.","Choisissez une case disponible à infecter."],
+    ["Choose a cell to scan. You have ","Choisissez une case à analyser. Il vous reste "],
+    [" detection(s) left."," détection(s)."],
+    ["Start a new game to play again.","Lancez une nouvelle partie pour rejouer."],
+    ["Click an unprotected cell to infect it.","Cliquez sur une case non protégée pour l’infecter."],
+    ["Click a cell to detect whether it contains a virus.","Cliquez sur une case pour vérifier si elle contient un virus."],
+    ["Infect one available cell each turn.","Infectez une case disponible à chaque tour."],
+    ["Every 3 rounds, the Virus can take over one protected cell.","Tous les 3 tours, le Virus peut prendre le contrôle d’une case protégée."],
+    ["The taken-over cell becomes infected, and the Immune System must hit it twice to protect it again.","La case prise devient infectée. Le Système immunitaire doit la toucher deux fois pour la protéger à nouveau."],
+    ["Win by maintaining at least one active infection in all six body parts.","Gagnez en maintenant au moins une infection active dans chacune des six parties du corps."],
+    ["You get 3 detection attempts per turn","Vous disposez de 3 tentatives de détection par tour"],
+    ["Select cells to scan.","Sélectionnez des cases à analyser."],
+    ["A normal hit removes the infection and protects that cell.","Une détection réussie normale élimine l’infection et protège la case."],
+    ["A taken-over cell needs 2 hits to restore protection.","Une case prise nécessite 2 détections réussies pour être de nouveau protégée."],
+    ["Every 4 rounds, one random infected cell is revealed to the Immune System.","Tous les 4 tours, une case infectée aléatoire est révélée au Système immunitaire."],
+    ["Misses use an attempt.","Une détection manquée consomme tout de même une tentative."],
+    ["If all active infections are cleared, the Immune System wins.","Si toutes les infections actives sont éliminées, le Système immunitaire gagne."],
+    ["Body parts","Parties du corps"],
+    ["Head","Tête"],
+    ["Left arm","Bras gauche"],
+    ["Right arm","Bras droit"],
+    ["Body","Torse"],
+    ["Left leg","Jambe gauche"],
+    ["Right leg","Jambe droite"],
+    ["No virus found at","Aucun virus détecté à"],
+    ["Hit!","Touché !"],
+    ["is now protected.","est maintenant protégée."],
+    ["Hit 1/2!","Touché 1/2 !"],
+    ["is still infected. Scan it again to restore protection.","est toujours infectée. Analysez-la à nouveau pour rétablir la protection."],
+    ["You already checked that cell, it has no virus right now","Vous avez déjà vérifié cette case : elle ne contient pas de virus pour le moment."],
+    ["That cell is already infected. Choose another.","Cette case est déjà infectée. Choisissez-en une autre."],
+    ["That cell is protected. Your takeover ability is available every 3 rounds.","Cette case est protégée. Votre capacité de prise de contrôle est disponible tous les 3 tours."],
+    ["Takeover activated. Choose one protected cell on the board.","Prise de contrôle activée. Choisissez une case protégée sur le plateau."],
+    ["Takeover selection cancelled.","Sélection de prise de contrôle annulée."],
+    ["Infection placed.","Infection placée."],
+    ["Special reveal! The virus is at","Révélation spéciale ! Le virus se trouve en"],
+    ["Virus reveal:","Révélation du virus :"],
+    ["is infected!","est infectée !"],
+    ["Virus remains active. Virus may infect another cell.","Le Virus est toujours actif et peut infecter une autre case."],
+    ["The Virus wins by cell majority.","Le Virus gagne grâce à la majorité de cases."],
+    ["The Immune System wins by cell majority or by eliminating all infections.","Le Système immunitaire gagne grâce à la majorité de cases ou en éliminant toutes les infections."],
+    ["The game is a draw: protected and infected cell counts are equal.","Match nul : le nombre de cases protégées est égal au nombre de cases infectées."],
+    ["Your opponent is taking their turn.","Votre adversaire joue son tour."],
+    ["Wait for your turn.","Attendez votre tour."],
+    ["Connection lost. Reconnect to the room.","Connexion perdue. Reconnectez-vous à la salle."],
+    ["No virus found","Aucun virus détecté"],
+    ["Coach:","Coach :"],
+    ["Your goal:","Votre objectif :"],
+    ["spread into every body region.","propager l’infection dans toutes les régions du corps."],
+    ["Regions still without infection:","Régions qui ne sont pas encore infectées :"],
+    ["Scan that exact square now to remove the infection.","Analysez cette case précise pour éliminer l’infection."],
+    ["If it is a takeover cell, it takes two hits.","S’il s’agit d’une case prise, deux détections réussies sont nécessaires."],
+    ["This is your last detection attempt.","C’est votre dernière tentative de détection."],
+    ["Choose carefully.","Choisissez avec soin."],
+    ["A reveal happens every fourth round.","Une révélation a lieu tous les quatre tours."],
+    ["Each scan costs one attempt, even on a miss.","Chaque analyse coûte une tentative, même si elle échoue."],
+    ["Watch for gold highlights","Surveillez les cases en surbrillance dorée"],
+    ["gold-highlighted","en surbrillance dorée"],
+    ["The board has six regions:","Le plateau comporte six régions :"],
+    ["Each outlined square is a cell you can select.","Chaque carré délimité est une case sélectionnable."],
+    ["Orange","Orange"],
+    ["green","vert"],
+    ["blue","bleu"],
+    ["The Virus turn","Tour du Virus"],
+    ["The Immune System turn","Tour du Système immunitaire"],
+    ["Rounds and winning","Tours et victoire"],
+    ["Click one available square to infect it.","Cliquez sur une case disponible pour l’infecter."],
+    ["You cannot normally infect a protected square.","En temps normal, vous ne pouvez pas infecter une case protégée."],
+    ["A round has a Virus turn followed by the Immune System's detection turn.","Chaque tour comprend une action du Virus, suivie d’une phase de détection du Système immunitaire."],
+    ["Focus on","Concentrez-vous sur"],
+    ["All six regions are covered.","Les six régions sont couvertes."],
+    ["Maintain your advantage.","Conservez votre avantage."],
+    ["The match is finished.","La partie est terminée."],
+    ["Wait for your opponent to finish.","Attendez que votre adversaire termine."],
+    ["No active infections remain.","Il ne reste aucune infection active."],
+    ["Room not found. Check the code and try again.","Salle introuvable. Vérifiez le code et réessayez."],
+    ["Enter the 6-character room code.","Saisissez le code de salle à 6 caractères."],
+    ["Creating room…","Création de la salle…"],
+    ["Connecting to room","Connexion à la salle"],
+    ["Connected. Syncing match…","Connecté. Synchronisation de la partie…"],
+    ["Host disconnected.","L’hôte s’est déconnecté."],
+    ["Room created. Share your LAN address and code","Salle créée. Partagez votre adresse réseau local et le code"],
+    ["Joined room. You are the Immune System.","Vous avez rejoint la salle. Vous êtes le Système immunitaire."],
+    ["A normal infection takes one hit; a takeover infection takes two.","Une infection normale nécessite une détection réussie ; une infection prise nécessite deux détections réussies."]
+  ];
+
   const originals = new WeakMap();
   const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
   let language = "en";
   function translate(value) {
-    if (language !== "zh-CN" || !value) return value;
+    if (!value || language === "en") return value;
     let result = value;
-    for (const [en,zh] of replacements) result = result.split(en).join(zh);
+    const dictionary = language === "fr" ? french : translations;
+    const pairs = dictionary.slice().sort((a,b)=>b[0].length-a[0].length);
+    for (const [source,target] of pairs) result = result.split(source).join(target);
     return result;
   }
   function translateNode(node) {
@@ -121,7 +302,7 @@
     }
   }
   function applyLanguage(next) {
-    language=next==="zh-CN"?"zh-CN":"en";
+    language=next==="zh-CN"?"zh-CN":next==="fr"?"fr":"en";
     document.documentElement.lang=language;
     translateNode(document.body);
     try{localStorage.setItem("virusX_language",language)}catch(e){}
@@ -142,14 +323,15 @@
         if(n===undefined)continue;
         const level=option.value[0].toUpperCase()+option.value.slice(1);
         const zh=({Easy:"简单",Medium:"中等",Hard:"困难"}[level]);
-        option.textContent=language==="zh-CN"?zh+" · "+n+" 次检测":level+" · "+n+" "+(n===1?"detect":"detects");
+        const fr=({Easy:"Facile",Medium:"Moyen",Hard:"Difficile"}[level]);
+        option.textContent=language==="zh-CN"?zh+" · "+n+" 次检测":language==="fr"?fr+" · "+n+" détections":level+" · "+n+" "+(n===1?"detect":"detects");
       }
     }
     if(hostDetects){
       for(const option of hostDetects.options){
         const n=Number(option.value);
         if(!Number.isFinite(n)||n<1)continue;
-        option.textContent=language==="zh-CN"?n+" 次检测":n+" "+(n===1?"detection":"detections");
+        option.textContent=language==="zh-CN"?n+" 次检测":language==="fr"?n+" "+(n===1?"détection":"détections"):n+" "+(n===1?"detection":"detections");
       }
     }
   }
