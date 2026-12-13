@@ -364,3 +364,11 @@ h1{letter-spacing:-.045em}
   .start-hero,.start-mode-card{ -webkit-backdrop-filter:none; }
   .start-art{isolation:isolate}
 }
+
+/* Board status symbols: visual-only overlays; original cell polygons and hit areas stay intact. */
+.cell-status-icon{opacity:.96;filter:drop-shadow(0 2px 4px #020824aa)}
+.cell-status-icon.virus-symbol{color:#b56cff;filter:drop-shadow(0 0 5px #a94cffcc)}
+.cell-status-icon.shield-symbol{color:#35e6a0;filter:drop-shadow(0 0 5px #18d994aa)}
+.cell-status-icon.scan-symbol{color:#55cfff;filter:drop-shadow(0 0 6px #36aaff)}
+.cell-status-icon{pointer-events:none}
+@media(max-width:560px){.cell-status-icon{opacity:1}}
