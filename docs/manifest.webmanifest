@@ -1,0 +1,24 @@
+{
+  "name": "Virus X — Human Body Strategy Game",
+  "short_name": "Virus X",
+  "description": "A turn-based human-body strategy game.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111b",
+  "theme_color": "#07111b",
+  "categories": [
+    "games",
+    "strategy"
+  ],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
