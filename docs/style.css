@@ -385,3 +385,27 @@ h1{letter-spacing:-.045em}
 .cell.defended{fill:#35e6a0!important;fill-opacity:.12!important;stroke:#55eab0!important;stroke-width:5!important;filter:drop-shadow(0 0 5px #18d99455)!important}
 .cell.revealed{fill:#2563eb!important;fill-opacity:.2!important;stroke:#55cfff!important;stroke-width:8!important;filter:drop-shadow(0 0 9px #2563eb99)!important}
 .cell.weakened{stroke:#ffd166!important;stroke-width:8!important;stroke-dasharray:9 5!important}
+
+
+/* Keep the iPhone/iPad install control on its own full-width row.
+   This prevents the header actions from pushing it off-screen. */
+@media(max-width:760px){
+  .top-actions #installApp.install-app{
+    order:-1;
+    flex:0 0 100%;
+    display:block;
+    width:100%;
+    max-width:none;
+    min-height:46px;
+    margin:0 0 4px;
+    padding:12px 16px;
+    border:2px solid #65e6ff;
+    border-radius:13px;
+    background:linear-gradient(135deg,#0878e8,#1645bd);
+    color:#fff;
+    font-size:15px;
+    font-weight:900;
+    letter-spacing:.03em;
+    box-shadow:0 0 0 2px #0b4eb755,0 5px 18px #0878e866;
+  }
+}
