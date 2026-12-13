@@ -27,7 +27,7 @@ function cellCenter(points){
   w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
 }
 function addCellStatusIcon(board,c,type){
- const {x,y,w,h}=cellCenter(c.points),size=Math.max(22,Math.min(42,w*.34,h*.34));
+ const {x,y,w,h}=cellCenter(c.points),size=Math.max(27,Math.min(48,w*.42,h*.42));
  const g=svgIcon("g",{class:"cell-status-icon "+type,transform:"translate("+x+" "+y+") scale("+size/40+")","aria-hidden":"true","pointer-events":"none"});
  if(type==="virus-symbol"){
   for(let i=0;i<8;i++){const a=i*Math.PI/4,px=Math.cos(a)*15,py=Math.sin(a)*15;
