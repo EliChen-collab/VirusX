@@ -16,9 +16,52 @@ let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playe
 const newState=()=>({turn:"virus",infections:[],defended:[],takeoverHits:{},scannedCells:{},takeoverUsedRound:0,immuneTurns:0,revealCell:null,maxDetects:3,detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
 function setupGame(){ $("setup").classList.add("hidden");$("game").classList.remove("hidden");render()}
 function showSetup(msg=""){stopPolling();closePeer();$("game").classList.add("hidden");$("setup").classList.remove("hidden");$("setupMessage").textContent=msg;$("connection").textContent="LOCAL GAME"}
+function svgIcon(tag,attrs={}){
+ const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+ Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));
+ return el;
+}
+function cellCenter(points){
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ return {x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2,
+  w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
+}
+function addCellStatusIcon(board,c,type){
+ const {x,y,w,h}=cellCenter(c.points),size=Math.max(22,Math.min(42,w*.34,h*.34));
+ const g=svgIcon("g",{class:"cell-status-icon "+type,transform:"translate("+x+" "+y+") scale("+size/40+")","aria-hidden":"true","pointer-events":"none"});
+ if(type==="virus-symbol"){
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,px=Math.cos(a)*15,py=Math.sin(a)*15;
+   g.appendChild(svgIcon("line",{x1:px,y1:py,x2:Math.cos(a)*22,y2:Math.sin(a)*22,stroke:"currentColor","stroke-width":3.5,"stroke-linecap":"round"}));
+   g.appendChild(svgIcon("circle",{cx:Math.cos(a)*23,cy:Math.sin(a)*23,r:2.5,fill:"currentColor"}));
+  }
+  g.appendChild(svgIcon("circle",{cx:0,cy:0,r:15,fill:"currentColor",stroke:"#f1d5ff","stroke-width":1.8}));
+  [[-5,-4],[5,-6],[2,5],[-7,6]].forEach(([cx,cy])=>g.appendChild(svgIcon("circle",{cx,cy,r:2.2,fill:"#31105c"})));
+ }else if(type==="shield-symbol"){
+  g.appendChild(svgIcon("path",{d:"M0 -21 L18 -14 L16 3 Q12 15 0 22 Q-12 15 -16 3 L-18 -14 Z",fill:"currentColor",stroke:"#d9fff0","stroke-width":2.4,"stroke-linejoin":"round"}));
+  g.appendChild(svgIcon("path",{d:"M-8 0 L-2 7 L10 -7",fill:"none",stroke:"#073c35","stroke-width":4,"stroke-linecap":"round","stroke-linejoin":"round"}));
+ }else if(type==="scan-symbol"){
+  g.appendChild(svgIcon("circle",{cx:-4,cy:-5,r:12,fill:"none",stroke:"currentColor","stroke-width":5}));
+  g.appendChild(svgIcon("line",{x1:5,y1:4,x2:17,y2:16,stroke:"currentColor","stroke-width":5,"stroke-linecap":"round"}));
+  g.appendChild(svgIcon("circle",{cx:-4,cy:-5,r:4,fill:"#dff6ff","fill-opacity":.75}));
+ }
+ board.appendChild(g);
+}
 function render(){
  if(!state)return;const infections=state.infections||[];const board=$("board");board.innerHTML="";
- cells.forEach(c=>{const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");p.setAttribute("points",c.points.map(a=>a.join(",")).join(" "));p.setAttribute("class","cell");p.dataset.id=c.id;p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);const visibleInfection=role==="virus"&&infections.includes(c.id);if(state.defended.includes(c.id))p.classList.add("defended");else if(visibleInfection)p.classList.add("infected");if(role==="immune"&&state.turn==="immune"&&state.revealCell===c.id)p.classList.add("revealed");if((state.takeoverHits||{})[c.id]===1)p.classList.add("weakened");p.addEventListener("click",()=>selectCell(c.id));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(c.id)}});board.appendChild(p)});
+ cells.forEach(c=>{
+  const p=document.createElementNS("http://www.w3.org/2000/svg","polygon");
+  p.setAttribute("points",c.points.map(a=>a.join(",")).join(" "));p.setAttribute("class","cell");p.dataset.id=c.id;
+  p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);
+  const visibleInfection=role==="virus"&&infections.includes(c.id);
+  const isRevealed=role==="immune"&&state.turn==="immune"&&state.revealCell===c.id;
+  if(state.defended.includes(c.id)){p.classList.add("defended");addCellStatusIcon(board,c,"shield-symbol");}
+  else if(visibleInfection){p.classList.add("infected");addCellStatusIcon(board,c,"virus-symbol");}
+  if(isRevealed){p.classList.add("revealed");addCellStatusIcon(board,c,"scan-symbol");}
+  if((state.takeoverHits||{})[c.id]===1)p.classList.add("weakened");
+  p.addEventListener("click",()=>selectCell(c.id));
+  p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCell(c.id)}});
+  board.appendChild(p);
+ });
  $("infectedCount").textContent=state.infectedCount??infections.length;$("detectsLeft").textContent=state.detectsLeft;
  const myTurn=(role===state.turn);
  $("turnPill").textContent=state.gameOver?(state.winner==="draw"?"DRAW":state.winner.toUpperCase()+" WINS"):(myTurn?"YOUR TURN":"OPPONENT");
@@ -29,7 +72,7 @@ function render(){
  if(guidedTutorial){
   $("coachText").textContent=guidedStage==="virus"?"GUIDED 1/2 — You are the Virus. Pick a cell outside the head region to spread infection into a new body part.":"GUIDED 2/2 — You are the Immune System. The blue H1 cell is a guaranteed virus reveal. Click H1 to scan and clear it.";
   $("actionHint").textContent=guidedStage==="virus"?"Your task: infect one cell in a different body part.":"Your task: scan the blue H1 cell. It is already revealed for you.";
-  $("phaseText").textContent=guidedStage==="virus"?"Choose a cell outside the head region to spread the infection.":"The blue cell H1 contains the virus. Scan it to protect the cell.";
+  $("phaseText").textContent=guidedStage==="virus"?"Choose a cell outside the head region to spread the infection.":"The blue cell H1 contains the virus. Scan the blue cell to protect it.";
  }
  $("partsList").innerHTML=regions.map(([label,key])=>{const covered=state.infectionCoverage?!!state.infectionCoverage[key]:cells.some(c=>c.region===key&&infections.includes(c.id));return '<div class="part '+(covered?'complete':'')+'"><span>'+label+'</span><b>'+(covered?'INFECTED':'CLEAR')+'</b></div>'}).join("");
 }
