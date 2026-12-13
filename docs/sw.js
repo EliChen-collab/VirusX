@@ -1,4 +1,4 @@
-const CACHE_NAME = "virus-x-pwa-v7";
+const CACHE_NAME = "virus-x-pwa-v8";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,7 @@ const CORE_ASSETS = [
   "./board-small.jpg",
   "./manifest.webmanifest",
   "./icon.svg",
-  "./icon-192.png"
+  "./icon-192-v2.png"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting()));
