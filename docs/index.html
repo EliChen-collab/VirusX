@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101923"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><title>Virus X — Human Body Strategy Game</title>
+  <meta name="theme-color" content="#07111b">
+  <meta name="description" content="Virus X — a human-body strategy game. Play as the Virus or Immune System.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Virus X">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><title>Virus X — Human Body Strategy Game</title>
   <link rel="stylesheet" href="style.css?v=20261212-fr1">
 </head>
 <body>
-  <header class="topbar"><div class="brand"><span class="brand-mark">✚</span><div><b>VIRUS X</b><small>HUMAN BODY STRATEGY GAME</small></div></div><div class="top-actions"><label class="language-label" for="languageSelect">LANGUAGE</label><select id="languageSelect" class="language-select" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option><option value="fr">Français</option></select><span id="connection" class="connection">LOCAL GAME</span><button id="tutorialBtn" class="ghost">Tutorial</button><button id="rulesBtn" class="ghost">Rules</button></div></header>
+  <header class="topbar"><div class="brand"><span class="brand-mark">✚</span><div><b>VIRUS X</b><small>HUMAN BODY STRATEGY GAME</small></div></div><div class="top-actions"><label class="language-label" for="languageSelect">LANGUAGE</label><select id="languageSelect" class="language-select" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option><option value="fr">Français</option></select><span id="connection" class="connection">LOCAL GAME</span><button id="installApp" class="ghost install-app" type="button" hidden>↓ Install</button><button id="tutorialBtn" class="ghost">Tutorial</button><button id="rulesBtn" class="ghost">Rules</button></div></header>
   <main class="shell">
     <section id="setup" class="setup start-screen">
       <div class="start-hero">
@@ -79,4 +86,28 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="game.js?v=20261212-fr1"></script>
   <script src="language.js?v=20261212-fr1"></script>
+  <script>
+  (() => {
+    let deferredPrompt;
+    const installButton = document.getElementById("installApp");
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (isStandalone) return;
+    if (isIOS) {
+      installButton.hidden = false;
+      installButton.addEventListener("click", () => alert("To install Virus X: tap Share, then choose “Add to Home Screen”."));
+    }
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault(); deferredPrompt = event; installButton.hidden = false;
+    });
+    installButton.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; installButton.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => { installButton.hidden = true; });
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Offline support unavailable", error)));
+    }
+  })();
+  </script>
 </body></html>
