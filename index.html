@@ -3,26 +3,51 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101923"><title>Virus X — Human Body Strategy Game</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261212-fix2">
 </head>
 <body>
   <header class="topbar"><div class="brand"><span class="brand-mark">✚</span><div><b>VIRUS X</b><small>HUMAN BODY STRATEGY GAME</small></div></div><div class="top-actions"><label class="language-label" for="languageSelect">LANGUAGE</label><select id="languageSelect" class="language-select" aria-label="Language"><option value="en">English</option><option value="zh-CN">简体中文</option></select><span id="connection" class="connection">LOCAL GAME</span><button id="tutorialBtn" class="ghost">Tutorial</button><button id="rulesBtn" class="ghost">Rules</button></div></header>
   <main class="shell">
-    <section id="setup" class="setup">
-      <div class="hero"><p class="eyebrow">CONTAIN THE OUTBREAK</p><h1>One body.<br><em>Two sides.</em></h1><p class="intro">Infect the body part by part, or find every hidden infection before the outbreak spreads.</p></div>
-      <div class="mode-grid">
-        <article class="mode-card"><div class="mode-icon">⌘</div><h2>Play vs Bot</h2><p>Practice alone against the computer.</p>
-          <label>Choose your side</label><select id="botRole"><option value="immune">Immune System</option><option value="virus">Virus</option></select>
-          <label>Immune detection difficulty</label><select id="difficulty"><option value="easy">Easy · 4 detects</option><option value="medium" selected>Medium · 3 detects</option><option value="hard">Hard · 2 detects</option></select>
-          <button id="startBot" class="primary">Start game <span>→</span></button>
-        </article>
-        <article class="mode-card"><div class="mode-icon">⌁</div><h2>Online Multiplayer</h2><p>Play Virus X with another person over the internet. No downloads or server setup required.</p>
-          <label>Host a match · choose your side</label><select id="hostRole"><option value="virus">Virus</option><option value="immune">Immune System</option></select>
-          <label>Immune detection attempts per turn</label><select id="hostDetects"><option value="1">1 detection</option><option value="2">2 detections</option><option value="3" selected>3 detections</option><option value="4">4 detections</option><option value="5">5 detections</option><option value="6">6 detections</option><option value="7">7 detections</option><option value="8">8 detections</option><option value="9">9 detections</option><option value="10">10 detections</option></select>
-          <button id="createRoom" class="primary">Create online room <span>→</span></button>
-          <label>Join a match · enter room code</label><div class="join-row"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" autocomplete="off"><button id="joinRoom" class="secondary">Join</button></div>
-          <p class="hint">Share your room code with your opponent. Both players need an internet connection.</p></article>
+    <section id="setup" class="setup start-screen">
+      <div class="start-hero">
+        <div class="start-copy">
+          <p class="eyebrow"><span class="pulse-dot"></span> STRATEGY · SURVIVAL · SCIENCE</p>
+          <h1>THE BODY IS<br><em>THE BATTLEFIELD.</em></h1>
+          <p class="intro">One body. Two sides. Spread the outbreak as the Virus, or defend every region as the Immune System.</p>
+          <div class="start-tags"><span>✚ 6 BODY REGIONS</span><span>◈ TURN-BASED STRATEGY</span><span>⌁ PLAY YOUR WAY</span></div>
+        </div>
+        <div class="start-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="art-cross">✚</div><div class="art-core"><span>VX</span><small>OUTBREAK<br>PROTOCOL</small></div>
+          <i class="art-node node-a"></i><i class="art-node node-b"></i><i class="art-node node-c"></i><i class="art-node node-d"></i>
+          <span class="art-label label-a">VIRUS DETECTED</span><span class="art-label label-b">SYSTEM ACTIVE</span>
+        </div>
       </div>
+      <div class="start-section-heading"><div><p class="eyebrow">CHOOSE YOUR EXPERIENCE</p><h2>Enter the arena</h2></div><span class="start-step">01 <i>/</i> 02</span></div>
+      <div class="mode-grid start-mode-grid">
+        <article class="mode-card start-mode-card bot-mode">
+          <div class="mode-card-top"><div class="mode-icon">⌘</div><span class="mode-number">MODE 01</span></div>
+          <h2>Play vs Bot</h2><p>Train your strategy against the computer. Choose your side and set the challenge.</p>
+          <div class="mode-controls">
+            <div><label for="botRole">CHOOSE YOUR SIDE</label><select id="botRole"><option value="immune">Immune System</option><option value="virus">Virus</option></select></div>
+            <div><label for="difficulty">BOT DIFFICULTY</label><select id="difficulty"><option value="easy">Easy · 4 detects</option><option value="medium" selected>Medium · 3 detects</option><option value="hard">Hard · 2 detects</option></select></div>
+          </div>
+          <button id="startBot" class="primary start-action">Start solo match <span>→</span></button>
+        </article>
+        <article class="mode-card start-mode-card online-mode">
+          <div class="mode-card-top"><div class="mode-icon">⌁</div><span class="mode-number">MODE 02</span></div>
+          <h2>Online Multiplayer</h2><p>Challenge another player online. Create a room or join with a room code.</p>
+          <div class="mode-controls">
+            <div><label for="hostRole">HOST SIDE</label><select id="hostRole"><option value="virus">Virus</option><option value="immune">Immune System</option></select></div>
+            <div><label for="hostDetects">IMMUNE DETECTIONS / TURN</label><select id="hostDetects"><option value="1">1 detection</option><option value="2">2 detections</option><option value="3" selected>3 detections</option><option value="4">4 detections</option><option value="5">5 detections</option><option value="6">6 detections</option><option value="7">7 detections</option><option value="8">8 detections</option><option value="9">9 detections</option><option value="10">10 detections</option></select></div>
+          </div>
+          <button id="createRoom" class="primary start-action">Create online room <span>→</span></button>
+          <div class="join-divider"><span>OR JOIN AN EXISTING ROOM</span></div>
+          <div class="join-row"><input id="roomCode" maxlength="6" placeholder="ENTER ROOM CODE" autocomplete="off" aria-label="Room code"><button id="joinRoom" class="secondary">Join <span>→</span></button></div>
+          <p class="hint">Both players need an internet connection. Share your 6-character room code.</p>
+        </article>
+      </div>
+      <div class="start-footer"><span><i class="footer-pulse"></i> GAME SYSTEM READY</span><span>VIRUS X <b>·</b> CONTAIN THE OUTBREAK</span><span>SELECT A MODE TO BEGIN <b>↗</b></span></div>
       <p id="setupMessage" class="message" aria-live="polite"></p>
     </section>
     <section id="game" class="game hidden">
@@ -52,6 +77,6 @@
     <p class="muted">This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.</p>
   </div></dialog>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="game.js"></script>
-  <script src="language.js"></script>
+  <script src="game.js?v=20261212-fix2"></script>
+  <script src="language.js?v=20261212-fix2"></script>
 </body></html>
