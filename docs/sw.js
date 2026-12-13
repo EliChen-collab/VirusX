@@ -1,4 +1,4 @@
-const CACHE_NAME = "virus-x-pwa-v8";
+const CACHE_NAME = "virus-x-pwa-v9";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,6 @@ const CORE_ASSETS = [
   "./language.js",
   "./board-small.jpg",
   "./manifest.webmanifest",
-  "./icon.svg",
   "./icon-192-v2.png"
 ];
 self.addEventListener("install", event => {
