@@ -54,6 +54,7 @@ function render(){
   p.setAttribute("tabindex","0");p.setAttribute("role","button");p.setAttribute("aria-label",c.id+" "+c.region);
   const visibleInfection=role==="virus"&&infections.includes(c.id);
   const isRevealed=role==="immune"&&state.turn==="immune"&&state.revealCell===c.id;
+  const isScanned=role==="immune"&&state.turn==="immune"&&!!(state.scannedCells||{})[c.id]&&!state.defended.includes(c.id);
   if(state.defended.includes(c.id))p.classList.add("defended");
   else if(visibleInfection)p.classList.add("infected");
   if(isRevealed)p.classList.add("revealed");
@@ -63,7 +64,7 @@ function render(){
   board.appendChild(p);
   if(state.defended.includes(c.id))addCellStatusIcon(board,c,"shield-symbol");
   else if(visibleInfection)addCellStatusIcon(board,c,"virus-symbol");
-  if(isRevealed)addCellStatusIcon(board,c,"scan-symbol");
+  if(isRevealed||isScanned)addCellStatusIcon(board,c,"scan-symbol");
  });
  $("infectedCount").textContent=state.infectedCount??infections.length;$("detectsLeft").textContent=state.detectsLeft;
  const myTurn=(role===state.turn);
