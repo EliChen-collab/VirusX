@@ -2,7 +2,7 @@ const CACHE_NAME = "virus-x-pwa-v16";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261213-sound1",
+  "./style.css?v=20261213-headerfix2",
   "./game.js?v=20261213-sound1",
   "./language.js?v=20261213-icons3",
   "./board-small.jpg",
