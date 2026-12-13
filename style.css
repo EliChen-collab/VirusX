@@ -328,6 +328,43 @@ h1{letter-spacing:-.045em}
   font-family:"DM Mono","Inter",monospace;
 }
 
+/* Installable app control */
+.install-app{border-color:#39717a;color:#8ce9df;background:#102b35}.install-app[hidden]{display:none!important}
+
+
+/* iPad/tablet Safari layout hardening — presentation only */
+@media (min-width:761px) and (max-width:1100px){
+  .start-screen{max-width:100%;padding:24px 16px 44px}
+  .start-hero{
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    min-height:0;
+    padding:28px 30px 12px;
+    margin-bottom:24px;
+    background:radial-gradient(ellipse at 50% 75%,#087bdf55 0,transparent 55%),linear-gradient(135deg,#071b61,#0b318b 58%,#10105b);
+  }
+  .start-copy{min-width:0}
+  .start-copy .intro{max-width:650px;margin:0;line-height:1.7}
+  .start-tags{gap:8px 10px;margin-top:18px}
+  .start-tags span{white-space:normal;line-height:1.45}
+  .start-art{display:grid;min-height:190px;width:100%;overflow:hidden}
+  .orbit-one{width:175px}
+  .orbit-two{width:135px}
+  .art-core{width:92px;height:92px}
+  .art-core span{font-size:31px}
+  .art-cross{font-size:145px}
+  .start-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .start-mode-card{min-width:0;padding:20px 18px}
+  .mode-controls{grid-template-columns:minmax(0,1fr)}
+  .topbar{padding-left:18px;padding-right:18px}
+  .top-actions{gap:7px}
+}
+@supports (-webkit-touch-callout:none){
+  html,body{min-height:-webkit-fill-available}
+  .start-hero,.start-mode-card{ -webkit-backdrop-filter:none; }
+  .start-art{isolation:isolate}
+}
+
 /* Board status symbols: visual-only overlays; original cell polygons and hit areas stay intact. */
 .cell-status-icon{opacity:.96;filter:drop-shadow(0 2px 4px #020824aa)}
 .cell-status-icon.virus-symbol{color:#b56cff;filter:drop-shadow(0 0 5px #a94cffcc)}
@@ -348,3 +385,250 @@ h1{letter-spacing:-.045em}
 .cell.defended{fill:#35e6a0!important;fill-opacity:.12!important;stroke:#55eab0!important;stroke-width:5!important;filter:drop-shadow(0 0 5px #18d99455)!important}
 .cell.revealed{fill:#2563eb!important;fill-opacity:.2!important;stroke:#55cfff!important;stroke-width:8!important;filter:drop-shadow(0 0 9px #2563eb99)!important}
 .cell.weakened{stroke:#ffd166!important;stroke-width:8!important;stroke-dasharray:9 5!important}
+
+
+/* Keep the iPhone/iPad install control on its own full-width row.
+   This prevents the header actions from pushing it off-screen. */
+@media(max-width:760px){
+  .top-actions #installApp.install-app{
+    order:-1;
+    flex:0 0 100%;
+    display:block;
+    width:100%;
+    max-width:none;
+    min-height:46px;
+    margin:0 0 4px;
+    padding:12px 16px;
+    border:2px solid #65e6ff;
+    border-radius:13px;
+    background:linear-gradient(135deg,#0878e8,#1645bd);
+    color:#fff;
+    font-size:15px;
+    font-weight:900;
+    letter-spacing:.03em;
+    box-shadow:0 0 0 2px #0b4eb755,0 5px 18px #0878e866;
+  }
+}
+
+
+/* Compact, accessible sound control */
+.sound-toggle{
+  padding:9px 11px;
+  min-width:max-content;
+  color:var(--cyan);
+  border-color:#285568;
+  font-size:11px;
+  white-space:nowrap;
+}
+.sound-toggle[aria-pressed="false"]{
+  color:var(--muted);
+  border-color:var(--line);
+}
+@media(max-width:760px){
+  .top-actions .sound-toggle{padding:8px 10px;font-size:10px}
+}
+
+
+/* Keep every top-bar action reachable on iPad/tablet widths after adding Sound. */
+@media (min-width:761px) and (max-width:1100px){
+  .topbar{
+    height:auto;
+    min-height:72px;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px 16px;
+    padding-top:12px;
+    padding-bottom:12px;
+  }
+  .top-actions{
+    width:100%;
+    min-width:0;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+    gap:8px;
+  }
+  .top-actions #installApp.install-app{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:40px;
+    padding:9px 13px;
+    white-space:nowrap;
+  }
+}
+
+
+/* Final header layout fix: keep Install visible on iPad Safari and narrow screens. */
+@media (max-width:1100px){
+  header.topbar{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    height:auto!important;
+    min-height:0!important;
+    gap:12px!important;
+    padding:14px 16px!important;
+    overflow:visible!important;
+  }
+  header.topbar .brand{
+    flex:0 0 auto!important;
+    min-width:0!important;
+  }
+  header.topbar .top-actions{
+    display:flex!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:8px!important;
+    overflow:visible!important;
+  }
+  header.topbar .top-actions #installApp.install-app{
+    order:-10!important;
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    flex:0 0 auto!important;
+    width:auto!important;
+    max-width:100%!important;
+    min-height:44px!important;
+    margin:0 4px 4px 0!important;
+    padding:10px 14px!important;
+    white-space:nowrap!important;
+    position:relative!important;
+    z-index:5!important;
+  }
+}
+
+
+/* Dedicated install control: no longer shares the crowded action flex row. */
+header.topbar{
+  height:auto!important;
+  min-height:78px;
+  flex-wrap:wrap!important;
+  overflow:visible!important;
+}
+header.topbar > .install-app{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  flex:0 0 auto!important;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  margin:0 0 0 auto;
+  padding:10px 14px;
+  white-space:nowrap;
+  position:relative;
+  z-index:10;
+}
+@media(max-width:1100px){
+  header.topbar{flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:14px 16px!important}
+  header.topbar .top-actions{width:100%!important;min-width:0!important;flex-wrap:wrap!important;justify-content:flex-start!important;overflow:visible!important}
+  header.topbar > .install-app{align-self:stretch!important;width:100%!important;max-width:none!important;margin:0!important;min-height:48px!important;font-size:15px!important;font-weight:800!important;border:2px solid #65e6ff!important;border-radius:13px!important;background:linear-gradient(135deg,#0878e8,#1645bd)!important;color:#fff!important;box-shadow:0 5px 18px #0878e866!important}
+}
+
+
+/* Critical header controls must remain visible across viewport sizes. */
+#soundToggle,#installApp{display:inline-flex!important;visibility:visible!important;opacity:1!important;}
+
+
+/* Stable header control layout: isolate Sound and Install from the crowded nav row. */
+header.topbar .header-tools{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  flex-wrap:wrap!important;
+  gap:9px!important;
+  min-width:0!important;
+  overflow:visible!important;
+  position:relative!important;
+  z-index:20!important;
+}
+header.topbar .header-tools #soundToggle,
+header.topbar .header-tools #installApp{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:42px!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  position:relative!important;
+  z-index:21!important;
+}
+header.topbar .header-tools #installApp{
+  border:1px solid #65e6ff!important;
+  background:linear-gradient(135deg,#0878e8,#1645bd)!important;
+  color:#fff!important;
+  box-shadow:0 5px 18px #0878e866!important;
+}
+@media(max-width:1100px){
+  header.topbar .header-tools{
+    width:100%!important;
+    justify-content:flex-start!important;
+    padding:2px 0 4px!important;
+  }
+}
+@media(max-width:560px){
+  header.topbar .header-tools{gap:8px!important}
+  header.topbar .header-tools #installApp{
+    flex:1 1 100%!important;
+    width:100%!important;
+    min-height:46px!important;
+  }
+  header.topbar .header-tools #soundToggle{
+    flex:0 0 auto!important;
+  }
+}
+
+
+/* Independent utility toolbar: outside the responsive navigation header. */
+.utility-bar{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:100%;
+  min-height:58px;
+  padding:8px clamp(16px,3vw,48px);
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  background:linear-gradient(90deg,#08134b,#102c82,#111052);
+  border-bottom:1px solid #397bff;
+  position:relative;
+  z-index:30;
+}
+.utility-bar button{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:10px 16px;
+  border:1px solid #65e6ff;
+  border-radius:12px;
+  color:#fff;
+  background:linear-gradient(135deg,#0878e8,#1645bd);
+  font-weight:800;
+  white-space:nowrap;
+}
+.utility-bar #soundToggle{background:#14276c;border-color:#4778ed}
+@media(max-width:560px){
+  .utility-bar{padding:8px 14px;justify-content:stretch;flex-wrap:wrap}
+  .utility-bar #soundToggle{flex:0 0 auto}
+  .utility-bar #installApp{flex:1 1 100%;width:100%;min-height:48px}
+}
