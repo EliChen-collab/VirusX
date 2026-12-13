@@ -409,3 +409,21 @@ h1{letter-spacing:-.045em}
     box-shadow:0 0 0 2px #0b4eb755,0 5px 18px #0878e866;
   }
 }
+
+
+/* Compact, accessible sound control */
+.sound-toggle{
+  padding:9px 11px;
+  min-width:max-content;
+  color:var(--cyan);
+  border-color:#285568;
+  font-size:11px;
+  white-space:nowrap;
+}
+.sound-toggle[aria-pressed="false"]{
+  color:var(--muted);
+  border-color:var(--line);
+}
+@media(max-width:760px){
+  .top-actions .sound-toggle{padding:8px 10px;font-size:10px}
+}
