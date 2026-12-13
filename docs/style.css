@@ -375,3 +375,6 @@ h1{letter-spacing:-.045em}
 
 .legend-symbol{display:inline-block;width:21px;height:21px;vertical-align:middle;margin-right:5px;overflow:visible;filter:drop-shadow(0 1px 3px #02082499)}
 .board-legend span{display:inline-flex;align-items:center;gap:2px}
+
+/* Purple infection identity: the virus glyph is the primary status cue. */
+.cell.infected{fill:#9257ed!important;fill-opacity:.2!important;stroke:#c4a5ff!important;filter:drop-shadow(0 0 7px #9b6bff88)!important}
