@@ -151,7 +151,7 @@ function selectCell(id){if(!state||state.gameOver)return;if(mode==="bot"&&state.
  localMove(id);
  if(isGuidedMove)setTimeout(()=>{if(!guidedTutorial)return;if(guidedStage==="virus")beginGuidedStage("immune");else if(guidedStage==="immune")finishGuidedTutorial()},guidedStage==="virus"?950:150);
 }
-function startBot(){guidedTutorial=false;mode="bot";role=$("botRole").value;botDifficulty=$("difficulty").value;state=newState();const detectSettings=role==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};state.maxDetects=detectSettings[botDifficulty];state.detectsLeft=state.maxDetects;$("gameTitle").textContent="Virus X · vs Bot";$("connection").textContent="VS BOT";setupGame();say(role==="virus"?"You are the Virus. Infect cells while the bot scans.":"You are the Immune System. Find every hidden infection.");if(role==="virus")state.turn="virus";else{state.turn="virus";scheduleBot()}}
+function startBot(){playSound("click");guidedTutorial=false;mode="bot";role=$("botRole").value;botDifficulty=$("difficulty").value;state=newState();const detectSettings=role==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};state.maxDetects=detectSettings[botDifficulty];state.detectsLeft=state.maxDetects;$("gameTitle").textContent="Virus X · vs Bot";$("connection").textContent="VS BOT";setupGame();say(role==="virus"?"You are the Virus. Infect cells while the bot scans.":"You are the Immune System. Find every hidden infection.");if(role==="virus")state.turn="virus";else{state.turn="virus";scheduleBot()}}
 function scheduleBot(){if(mode!=="bot"||state.gameOver||botBusy)return;const botTurn=role==="virus"?"immune":"virus";if(state.turn!==botTurn)return;botBusy=true;setTimeout(()=>{if(mode!=="bot"||state.gameOver){botBusy=false;return}if(botTurn==="virus"){const activeRegions=new Set(state.infections.map(id=>cells.find(c=>c.id===id)?.region));const takeoverReady=state.round%3===0&&state.takeoverUsedRound!==state.round;let options=takeoverReady&&state.defended.length?state.defended.map(id=>cells.find(c=>c.id===id)).filter(Boolean):cells.filter(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));let preferred=options.filter(c=>!activeRegions.has(c.region));if(preferred.length&&botDifficulty!=="easy")options=preferred;const pick=options[Math.floor(Math.random()*options.length)];if(pick)localMove(pick.id)}else{let scans=0;const scannedThisTurn=new Set();while(state.turn==="immune"&&!state.gameOver&&state.detectsLeft>0){const coveredRegions=new Set(regions.filter(([,key])=>state.infections.some(id=>cells.some(c=>c.id===id&&c.region===key))).map(([,key])=>key));let choices=cells.filter(c=>coveredRegions.has(c.region)&&!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));if(!choices.length)choices=cells.filter(c=>!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));let pick=choices[Math.floor(Math.random()*choices.length)];if(!pick)break;scannedThisTurn.add(pick.id);localMove(pick.id);scans++;if(state.turn!=="immune")break}}botBusy=false;render()},650)}
 
 function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
@@ -164,7 +164,7 @@ function beginOnlineGame(host){
  setupGame();
 }
 function hostOnlineRoom(){
- if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
+ playSound("click");if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
  closePeer();roomCode=makeRoomCode();role=$("hostRole").value;isOnlineHost=true;
  $("setupMessage").textContent="Creating room…";
  peer=new Peer("virusx-"+roomCode.toLowerCase());
@@ -179,7 +179,7 @@ function hostOnlineRoom(){
  peer.on("error",e=>{$("setupMessage").textContent=e.type==="unavailable-id"?"That room code is already in use. Create another room.":("Could not create room: "+e.type);closePeer()});
 }
 function joinOnlineRoom(){
- if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
+ playSound("click");if(typeof Peer==="undefined"){$("setupMessage").textContent="Online connection library failed to load. Refresh and try again.";return}
  const code=$("roomCode").value.trim().toUpperCase();
  if(!/^[A-Z0-9]{6}$/.test(code)){$("setupMessage").textContent="Enter the 6-character room code.";return}
  closePeer();roomCode=code;isOnlineHost=false;
