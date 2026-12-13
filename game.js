@@ -39,6 +39,24 @@ function playSound(type){
   });
  }catch(e){}
 }
+function playStateUpdateSound(previous,next){
+ if(!previous||!next)return;
+ if(next.gameOver&&!previous.gameOver){
+  playSound(next.winner===role?"win":next.winner==="draw"?"weak":"lose");
+  return;
+ }
+ const oldLog=Array.isArray(previous.log)?previous.log:[];
+ const newLog=Array.isArray(next.log)?next.log:[];
+ const latest=newLog.length>oldLog.length?newLog[newLog.length-1]:"";
+ if(latest&&latest!==oldLog[oldLog.length-1]){
+  if(latest.startsWith("Virus took over protected cell "))playSound("takeover");
+  else if(latest.startsWith("Virus infected "))playSound("infect");
+  else if(latest.startsWith("Immune hit taken-over cell "))playSound("weak");
+  else if(latest.startsWith("Immune detected "))playSound("hit");
+  else if(latest.startsWith("Immune scan missed "))playSound("miss");
+ }
+ if(next.revealCell&&next.revealCell!==previous.revealCell)playSound("reveal");
+}
 const regions=[["Head","head"],["Left arm","leftArm"],["Right arm","rightArm"],["Body","body"],["Left leg","leftLeg"],["Right leg","rightLeg"]];
 const cells=[];
 function rect(id,region,x1,y1,x2,y2){cells.push({id,region,points:[[x1,y1],[x2,y1],[x2,y2],[x1,y2]]})}
@@ -185,16 +203,16 @@ function joinOnlineRoom(){
  closePeer();roomCode=code;isOnlineHost=false;
  $("setupMessage").textContent="Connecting to room "+code+"…";
  peer=new Peer();
- peer.on("open",()=>{peerConn=peer.connect("virusx-"+code.toLowerCase(),{reliable:true});peerConn.on("open",()=>say("Connected. Syncing match…"));peerConn.on("data",msg=>{if(msg&&msg.type==="state"&&msg.state){state=msg.state;role=state.hostRole==="virus"?"immune":"virus";beginOnlineGame(false);render();if(state.gameOver)say("Match finished.");else say("Connected to room "+roomCode+". You are "+(role==="virus"?"the Virus":"the Immune System")+".")}});peerConn.on("close",()=>say("Host disconnected."));peerConn.on("error",()=>{$("setupMessage").textContent="Could not connect. Check the code and try again."})});
+ peer.on("open",()=>{peerConn=peer.connect("virusx-"+code.toLowerCase(),{reliable:true});peerConn.on("open",()=>say("Connected. Syncing match…"));peerConn.on("data",msg=>{if(msg&&msg.type==="state"&&msg.state){const previousState=state;state=msg.state;if(previousState)playStateUpdateSound(previousState,state);role=state.hostRole==="virus"?"immune":"virus";beginOnlineGame(false);render();if(state.gameOver)say("Match finished.");else say("Connected to room "+roomCode+". You are "+(role==="virus"?"the Virus":"the Immune System")+".")}});peerConn.on("close",()=>say("Host disconnected."));peerConn.on("error",()=>{$("setupMessage").textContent="Could not connect. Check the code and try again."})});
  peer.on("error",e=>{$("setupMessage").textContent=e.type==="peer-unavailable"?"Room not found. Check the code and try again.":"Connection error: "+e.type;closePeer()});
 }
 function resetOnlineGame(){if(!isOnlineHost){say("Only the host can start a new match.");return}const maxDetects=state.maxDetects||3;state=newState();state.maxDetects=maxDetects;state.detectsLeft=maxDetects;state.hostRole=role;render();broadcastState();say("New match started.")}
 
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||"Network error");return j}
-async function createRoom(){try{const r=await api("/api/rooms",{hostRole:$("hostRole").value,maxDetects:Number($("hostDetects").value)||3});roomCode=r.code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · HOST";setupGame();say("Room created. Share your LAN address and code "+roomCode+" with your opponent.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
-async function joinRoom(){try{const code=$("roomCode").value.trim().toUpperCase();const r=await api("/api/rooms/"+encodeURIComponent(code)+"/join",{});roomCode=code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · GUEST";setupGame();say("Joined room. You are the Immune System.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
-async function sendLanAction(id){try{const r=await api("/api/rooms/"+roomCode+"/action",{playerId,cellId:id});state=r.state;render();say(r.message||"Move sent.");}catch(e){say(e.message)}}
-function startPolling(){stopPolling();poller=setInterval(async()=>{try{const r=await api("/api/rooms/"+roomCode+"/state?playerId="+encodeURIComponent(playerId));if(r.state.version!==lastVersion){state=r.state;lastVersion=state.version;render();if(state.gameOver)say(state.winner==="virus"?"Virus wins!":state.winner==="draw"?"Draw!":"Immune System wins!")}}catch(e){say(e.message)}},800)}
+async function createRoom(){playSound("click");try{const r=await api("/api/rooms",{hostRole:$("hostRole").value,maxDetects:Number($("hostDetects").value)||3});roomCode=r.code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · HOST";setupGame();say("Room created. Share your LAN address and code "+roomCode+" with your opponent.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
+async function joinRoom(){playSound("click");try{const code=$("roomCode").value.trim().toUpperCase();const r=await api("/api/rooms/"+encodeURIComponent(code)+"/join",{});roomCode=code;playerId=r.playerId;mode="lan";role=r.state.role;state=r.state;$("gameTitle").textContent="Virus X · Room "+roomCode;$("connection").textContent="LAN · GUEST";setupGame();say("Joined room. You are the Immune System.");startPolling()}catch(e){$("setupMessage").textContent=e.message}}
+async function sendLanAction(id){try{const r=await api("/api/rooms/"+roomCode+"/action",{playerId,cellId:id});const previousState=state;state=r.state;playStateUpdateSound(previousState,state);lastVersion=state.version;render();say(r.message||"Move sent.");}catch(e){say(e.message)}}
+function startPolling(){stopPolling();poller=setInterval(async()=>{try{const r=await api("/api/rooms/"+roomCode+"/state?playerId="+encodeURIComponent(playerId));if(r.state.version!==lastVersion){const previousState=state;state=r.state;lastVersion=state.version;playStateUpdateSound(previousState,state);render();if(state.gameOver)say(state.winner==="virus"?"Virus wins!":state.winner==="draw"?"Draw!":"Immune System wins!")}}catch(e){say(e.message)}},800)}
 function stopPolling(){if(poller){clearInterval(poller);poller=null}}
 async function newLanGame(){if(mode==="online"){resetOnlineGame();return}if(mode==="lan"){try{const r=await api("/api/rooms/"+roomCode+"/reset",{playerId});state=r.state;render();say("New round started.")}catch(e){say(e.message)}}else startBot()}
 $("soundToggle")?.addEventListener("click",()=>{soundEnabled=!soundEnabled;try{localStorage.setItem("virusX_sound_enabled",String(soundEnabled))}catch(e){}updateSoundButton();if(soundEnabled)playSound("click")});
