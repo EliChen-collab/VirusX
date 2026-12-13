@@ -3,9 +3,9 @@
     ["HUMAN BODY STRATEGY GAME","人体策略游戏"],["CONTAIN THE OUTBREAK","遏制病毒爆发"],["One body.","一个身体。"],["Two sides.","两大阵营。"],
     ["Infect the body part by part, or find every hidden infection before the outbreak spreads.","逐步感染身体各部位，或在疫情扩散前找出所有隐藏感染。"],
     ["Play vs Bot","人机对战"],["Practice alone against the computer.","独自与电脑练习。"],["Choose your side","选择你的阵营"],["Immune System","免疫系统"],["Virus","病毒"],
-    ["Immune detection difficulty","免疫检测难度"],["Easy · 4 detects","简单 · 4 次检测"],["Medium · 3 detects","中等 · 3 次检测"],["Hard · 2 detects","困难 · 2 次检测"],["Start game","开始游戏"],
+    ["Immune detection difficulty","免疫检测难度"],["Easy · 4 detects","简单 · 4 次检测"],["Medium · 3 detects","中等 · 3 次检测"],["Hard · 2 detects","困难 · 2 次检测"],["Easy · 2 detects","简单 · 2 次检测"],["Hard · 4 detects","困难 · 4 次检测"],["Start game","开始游戏"],
     ["Online Multiplayer","在线多人游戏"],["Play Virus X with another person over the internet. No downloads or server setup required.","通过互联网与其他玩家进行 Virus X 对战，无需下载或搭建服务器。"],
-    ["Host a match · choose your side","创建对局 · 选择你的阵营"],["Immune detection attempts per turn","免疫系统每回合检测次数"],["detection","次检测"],["Create online room","创建在线房间"],
+    ["Host a match · choose your side","创建对局 · 选择你的阵营"],["Immune detection attempts per turn","免疫系统每回合检测次数"],["detections","次检测"],["detection","次检测"],["Create online room","创建在线房间"],
     ["Join a match · enter room code","加入对局 · 输入房间代码"],["Join","加入"],["ROOM CODE","房间代码"],["Share your room code with your opponent. Both players need an internet connection.","将房间代码分享给对手。双方都需要连接互联网。"],
     ["Tutorial","教程"],["Rules","规则"],["LIVE MATCH","正在对局"],["Exit","退出"],["BODY MAP","人体地图"],["YOUR TURN","你的回合"],["OPPONENT","对手回合"],
     ["Infection","感染"],["Defended","已防护"],["Selected / detected","已选择 / 已检测"],["Revealed / weakened","已揭示 / 已削弱"],["CURRENT PHASE","当前阶段"],
@@ -49,6 +49,48 @@
     ["Room created. Share your LAN address and code","房间已创建。请分享你的局域网地址和房间代码"],["Joined room. You are the Immune System.","已加入房间。你是免疫系统。"],
     ["A normal infection takes one hit; a takeover infection takes two.","普通感染需要命中一次；被占领的感染需要命中两次。"]
   ];
+  translations.push(
+    ["STRATEGY · SURVIVAL · SCIENCE","策略 · 生存 · 科学"],
+    ["THE BODY IS","人体就是"],
+    ["THE BATTLEFIELD.","战场。"],
+    ["One body. Two sides. Spread the outbreak as the Virus, or defend every region as the Immune System.","一个身体，两大阵营。扮演病毒扩散感染，或扮演免疫系统守护身体的每个部位。"],
+    ["✚ 6 BODY REGIONS","✚ 六大身体区域"],
+    ["◈ TURN-BASED STRATEGY","◈ 回合制策略"],
+    ["⌁ PLAY YOUR WAY","⌁ 选择你的玩法"],
+    ["OUTBREAK","疫情爆发"],
+    ["PROTOCOL","行动协议"],
+    ["VIRUS DETECTED","检测到病毒"],
+    ["SYSTEM ACTIVE","系统运行中"],
+    ["CHOOSE YOUR EXPERIENCE","选择游戏模式"],
+    ["Enter the arena","进入战场"],
+    ["MODE 01","模式 01"],
+    ["MODE 02","模式 02"],
+    ["Train your strategy against the computer. Choose your side and set the challenge.","与电脑对战，磨练策略。选择阵营并设置难度。"],
+    ["Challenge another player online. Create a room or join with a room code.","在线挑战其他玩家。创建房间或使用房间代码加入。"],
+    ["CHOOSE YOUR SIDE","选择你的阵营"],
+    ["BOT DIFFICULTY","电脑难度"],
+    ["Start solo match","开始单人对战"],
+    ["HOST SIDE","房主阵营"],
+    ["IMMUNE DETECTIONS / TURN","免疫系统每回合检测次数"],
+    ["Create online room","创建在线房间"],
+    ["OR JOIN AN EXISTING ROOM","或加入已有房间"],
+    ["ENTER ROOM CODE","输入房间代码"],
+    ["Both players need an internet connection. Share your 6-character room code.","双方都需要互联网连接。请分享你的 6 位房间代码。"],
+    ["GAME SYSTEM READY","游戏系统已就绪"],
+    ["CONTAIN THE OUTBREAK","遏制病毒爆发"],
+    ["SELECT A MODE TO BEGIN","选择模式以开始"],
+    ["You get 3 detection attempts per turn (Easy bot: 4, Medium: 3, Hard: 2).","每回合有 3 次检测机会（简单难度电脑：4 次，中等难度：3 次，困难难度：2 次）。"],
+    ["Head (including neck), left arm, right arm, body (including the middle waist cell), left leg and right leg (including the two outer waist cells).","头部（包括颈部）、左臂、右臂、躯干（包括腰部中间的格子）、左腿和右腿（包括腰部两侧最外侧的两个格子）。"],
+    ["This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.","这是首个可玩的版本，将书面规则转化为回合制游戏。如果你对“检测所有病毒”的含义有不同理解，我们可以相应调整胜利条件。"],
+    ["detecting all virus","检测所有病毒"],
+    ["including neck","包括颈部"],
+    ["including the middle waist cell","包括腰部中间的格子"],
+    ["including the two outer waist cells","包括腰部两侧最外侧的两个格子"],
+    ["left arm","左臂"],
+    ["right arm","右臂"],
+    ["left leg","左腿"],
+    ["right leg","右腿"]
+  );
   const originals = new WeakMap();
   const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
   let language = "en";
@@ -60,6 +102,7 @@
   }
   function translateNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
+      if (node.parentElement && node.parentElement.tagName === "OPTION") return;
       if (!originals.has(node)) originals.set(node,node.nodeValue);
       const next=translate(originals.get(node));
       if(node.nodeValue!==next)node.nodeValue=next;
@@ -82,11 +125,38 @@
     document.documentElement.lang=language;
     translateNode(document.body);
     try{localStorage.setItem("virusX_language",language)}catch(e){}
+    refreshSelectOptions();
   }
   const selector=document.getElementById("languageSelect");
   let initial="en";
   try{initial=localStorage.getItem("virusX_language")||"en"}catch(e){}
   if(selector){selector.value=initial;selector.addEventListener("change",()=>applyLanguage(selector.value));}
+  function refreshSelectOptions(){
+    const role=document.getElementById("botRole");
+    const difficulty=document.getElementById("difficulty");
+    const hostDetects=document.getElementById("hostDetects");
+    if(role&&difficulty){
+      const counts=role.value==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};
+      for(const option of difficulty.options){
+        const n=counts[option.value];
+        if(n===undefined)continue;
+        const level=option.value[0].toUpperCase()+option.value.slice(1);
+        const zh=({Easy:"简单",Medium:"中等",Hard:"困难"}[level]);
+        option.textContent=language==="zh-CN"?zh+" · "+n+" 次检测":level+" · "+n+" "+(n===1?"detect":"detects");
+      }
+    }
+    if(hostDetects){
+      for(const option of hostDetects.options){
+        const n=Number(option.value);
+        if(!Number.isFinite(n)||n<1)continue;
+        option.textContent=language==="zh-CN"?n+" 次检测":n+" "+(n===1?"detection":"detections");
+      }
+    }
+  }
+  const roleSelector=document.getElementById("botRole");
+  if(roleSelector)roleSelector.addEventListener("change",refreshSelectOptions);
+  applyLanguage(initial);
+  refreshSelectOptions();
   const observer=new MutationObserver(records=>{
     for(const record of records){
       if(record.type==="characterData")translateNode(record.target);
