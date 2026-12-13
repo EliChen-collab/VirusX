@@ -12,7 +12,7 @@ const leftBands=[[[315,335],[398,357]],[[278,427],[377,466]],[[230,528],[367,568
 for(let i=0;i<5;i++){poly("LA"+(i+1),"leftArm",[leftBands[i][0],leftBands[i][1],leftBands[i+1][1],leftBands[i+1][0]])}
 for(let i=0;i<5;i++){const p=cells.find(c=>c.id==="LA"+(i+1)).points.map(([x,y])=>[1024-x,y]).reverse();poly("RA"+(i+1),"rightArm",p)}
 const allIds=new Set(cells.map(c=>c.id));
-let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false,peer=null,peerConn=null,isOnlineHost=false,takeoverSelectMode=false;
+let state=null,mode="bot",role="immune",botDifficulty="medium",roomCode="",playerId="",poller=null,lastVersion=-1,botBusy=false,peer=null,peerConn=null,isOnlineHost=false,takeoverSelectMode=false,guidedTutorial=false,guidedStage="intro";
 const newState=()=>({turn:"virus",infections:[],defended:[],takeoverHits:{},scannedCells:{},takeoverUsedRound:0,immuneTurns:0,revealCell:null,maxDetects:3,detectsLeft:3,gameOver:false,winner:null,round:1,log:[]});
 function setupGame(){ $("setup").classList.add("hidden");$("game").classList.remove("hidden");render()}
 function showSetup(msg=""){stopPolling();closePeer();$("game").classList.add("hidden");$("setup").classList.remove("hidden");$("setupMessage").textContent=msg;$("connection").textContent="LOCAL GAME"}
@@ -52,7 +52,13 @@ function localMove(id){
  render();if(mode==="bot")scheduleBot();
 }
 function endGame(w){state.gameOver=true;state.winner=w;render();say(w==="virus"?"The Virus wins by cell majority.":w==="immune"?"The Immune System wins by cell majority or by eliminating all infections.":"The game is a draw: protected and infected cell counts are equal.")}
-function selectCell(id){if(!state||state.gameOver)return;if(mode==="bot"&&state.turn!==(role==="virus"?"virus":"immune"))return;if(mode==="lan"){sendLanAction(id);return}if(mode==="online"){if(state.turn!==role){say("Wait for your turn.");return}if(isOnlineHost){localMove(id);broadcastState()}else if(peerConn&&peerConn.open){peerConn.send({type:"move",id})}else say("Connection lost. Reconnect to the room.");return}localMove(id)}
+function selectCell(id){if(!state||state.gameOver)return;if(mode==="bot"&&state.turn!==(role==="virus"?"virus":"immune"))return;if(mode==="lan"){sendLanAction(id);return}if(mode==="online"){if(state.turn!==role){say("Wait for your turn.");return}if(isOnlineHost){localMove(id);broadcastState()}else if(peerConn&&peerConn.open){peerConn.send({type:"move",id})}else say("Connection lost. Reconnect to the room.");return}
+ if(guidedTutorial&&guidedStage==="virus"&&cells.find(c=>c.id===id)?.region==="head"){say("Choose a cell in a different body part to spread the infection.");return}
+ if(guidedTutorial&&guidedStage==="immune"&&id!=="H1"){say("Follow the blue reveal: scan cell H1.");return}
+ const isGuidedMove=guidedTutorial&&(guidedStage==="virus"||guidedStage==="immune")&&state.turn===role;
+ localMove(id);
+ if(isGuidedMove)setTimeout(()=>{if(!guidedTutorial)return;if(guidedStage==="virus")beginGuidedStage("immune");else if(guidedStage==="immune")finishGuidedTutorial()},guidedStage==="virus"?950:150);
+}
 function startBot(){mode="bot";role=$("botRole").value;botDifficulty=$("difficulty").value;state=newState();state.maxDetects=({easy:4,medium:3,hard:2}[botDifficulty]);state.detectsLeft=state.maxDetects;$("gameTitle").textContent="Virus X · vs Bot";$("connection").textContent="VS BOT";setupGame();say(role==="virus"?"You are the Virus. Infect cells while the bot scans.":"You are the Immune System. Find every hidden infection.");if(role==="virus")state.turn="virus";else{state.turn="virus";scheduleBot()}}
 function scheduleBot(){if(mode!=="bot"||state.gameOver||botBusy)return;const botTurn=role==="virus"?"immune":"virus";if(state.turn!==botTurn)return;botBusy=true;setTimeout(()=>{if(mode!=="bot"||state.gameOver){botBusy=false;return}if(botTurn==="virus"){const activeRegions=new Set(state.infections.map(id=>cells.find(c=>c.id===id)?.region));const takeoverReady=state.round%3===0&&state.takeoverUsedRound!==state.round;let options=takeoverReady&&state.defended.length?state.defended.map(id=>cells.find(c=>c.id===id)).filter(Boolean):cells.filter(c=>!state.defended.includes(c.id)&&!state.infections.includes(c.id));let preferred=options.filter(c=>!activeRegions.has(c.region));if(preferred.length&&botDifficulty!=="easy")options=preferred;const pick=options[Math.floor(Math.random()*options.length)];if(pick)localMove(pick.id)}else{let scans=0;const scannedThisTurn=new Set();while(state.turn==="immune"&&!state.gameOver&&state.detectsLeft>0){const coveredRegions=new Set(regions.filter(([,key])=>state.infections.some(id=>cells.some(c=>c.id===id&&c.region===key))).map(([,key])=>key));let choices=cells.filter(c=>coveredRegions.has(c.region)&&!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));if(!choices.length)choices=cells.filter(c=>!state.defended.includes(c.id)&&!scannedThisTurn.has(c.id));let pick=choices[Math.floor(Math.random()*choices.length)];if(!pick)break;scannedThisTurn.add(pick.id);localMove(pick.id);scans++;if(state.turn!=="immune")break}}botBusy=false;render()},650)}
 
@@ -102,24 +108,40 @@ async function newLanGame(){if(mode==="online"){resetOnlineGame();return}if(mode
 $("takeoverBtn")?.addEventListener("click",()=>{if(!state||state.gameOver||state.turn!=="virus"||state.round%3!==0||state.takeoverUsedRound===state.round||!state.defended.length)return;takeoverSelectMode=!takeoverSelectMode;render();say(takeoverSelectMode?"Takeover activated. Choose one protected cell on the board.":"Takeover selection cancelled.");});
 $("startBot").addEventListener("click",startBot);$("createRoom")?.addEventListener("click",hostOnlineRoom);$("joinRoom")?.addEventListener("click",joinOnlineRoom);$("leaveGame").addEventListener("click",()=>showSetup());$("newGame").addEventListener("click",newLanGame);$("rulesBtn").addEventListener("click",()=>$("rulesDialog").showModal());$("closeRules").addEventListener("click",()=>$("rulesDialog").close());$("roomCode")?.addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6));
 
-// First-visit interactive tutorial
-
-const tutorialSlides=[
-{title:"Welcome to Virus X",body:"<p>Virus X is a turn-based strategy game on a human-body map. The Virus spreads infection; the Immune System searches for and clears it.</p><p><b>Choose a mode:</b> Play vs Bot to practise, Online Multiplayer to play over the internet, or use the local-host version for a same-network game.</p>"},
-{title:"Understand the body map",body:"<p>The board has six regions: <b>Head, Left Arm, Right Arm, Body, Left Leg and Right Leg.</b> Each outlined square is a cell you can select.</p><p><b>Orange</b> means infected, <b>green</b> means protected, and <b>blue</b> marks the special every-4-round revealed virus cell; gold marks a weakened takeover cell. The coverage panel shows which regions currently contain an active infection.</p>"},
-{title:"The Virus turn",body:"<p>Click one available square to infect it. You cannot normally infect a protected square.</p><p><b>Special takeover:</b> every 3 rounds, the Virus may take over one protected cell. The Immune System needs <b>two successful hits</b> on that cell to protect it again.</p><p><b>Virus wins</b> by maintaining at least one active infection in all six body regions at once.</p>"},
-{title:"The Immune System turn",body:"<p>Click squares to scan them. Every scan uses one detection attempt, even if it misses. The remaining attempts appear in the side panel; the online host chooses the number when creating a room.</p><p>A normal hit removes the infection and protects that square. A taken-over square needs two hits. Every 4 rounds, one random infected square is revealed to the Immune System.</p><p><b>Immune System wins</b> by clearing every active infection.</p>"},
-{title:"Rounds and winning",body:"<p>A round has a Virus turn followed by the Immune System's detection turn. When detection attempts run out, the next round begins.</p><p>If the Virus has no legal cell left to infect or take over, the game compares protected and infected cell counts: the larger count wins; equal counts mean a draw.</p><p><b>Tip:</b> The Virus should spread into uncovered regions. The Immune System should watch the coverage panel and stop the Virus from reaching all six regions.</p><p>You can reopen this guide anytime using the Tutorial button.</p>"}
-];
-let tutorialIndex=0;
-function renderTutorial(){const s=tutorialSlides[tutorialIndex];$("tutorialTitle").textContent=s.title;$("tutorialBody").innerHTML=s.body;$("tutorialStep").textContent=(tutorialIndex+1)+" / "+tutorialSlides.length;$("tutorialProgressBar").style.width=((tutorialIndex+1)/tutorialSlides.length*100)+"%";$("tutorialBack").disabled=tutorialIndex===0;$("tutorialNext").textContent=tutorialIndex===tutorialSlides.length-1?"Start playing ✓":"Next →"}
-function openTutorial(){tutorialIndex=0;renderTutorial();if(!$("tutorialDialog").open)$("tutorialDialog").showModal()}
-function closeTutorial(){$("tutorialDialog").close();try{localStorage.setItem("virusX_tutorial_seen","1")}catch(e){}}
+// Guided, playable first-time tutorial
+function renderTutorial(){
+ const title=$("tutorialTitle"),body=$("tutorialBody"),next=$("tutorialNext"),back=$("tutorialBack");
+ $("tutorialProgressBar").style.width=(guidedStage==="intro"?"0%":guidedStage==="virus"?"33%":guidedStage==="immune"?"66%":"100%");
+ $("tutorialStep").textContent=guidedStage==="intro"?"Ready":guidedStage==="virus"?"Practice 1 / 2":guidedStage==="immune"?"Practice 2 / 2":"Finished";
+ back.classList.add("hidden");
+ if(guidedStage==="intro"){title.textContent="Learn by playing";body.innerHTML="<p>No long reading. You will play two short guided turns on the real board.</p><p>First, play as the <b>Virus</b> and spread into another body part. Then play as the <b>Immune System</b> and find a revealed infection. After that, you can start a normal full match.</p>";next.textContent="Start guided practice →";}
+ else if(guidedStage==="finish"){title.textContent="You learned the basics!";body.innerHTML="<p>You have tried both sides:</p><p><b>Virus:</b> spread infection into another body region.</p><p><b>Immune System:</b> scan the blue revealed cell to clear an infection.</p><p>Now start a normal match. You can choose which side to play in the setup screen.</p>";next.textContent="Start a full match →";}
+ $("tutorialNext").disabled=false;
+}
+function openTutorial(){guidedStage="intro";renderTutorial();if(!$("tutorialDialog").open)$("tutorialDialog").showModal()}
+function closeTutorial(){ $("tutorialDialog").close();try{localStorage.setItem("virusX_tutorial_seen","1")}catch(e){} }
+function beginGuidedStage(stage){
+ guidedTutorial=true;guidedStage=stage;mode="bot";botDifficulty="easy";takeoverSelectMode=false;state=newState();state.maxDetects=3;state.detectsLeft=3;
+ if(stage==="virus"){
+  role="virus";state.turn="virus";state.infections=["H1"];
+  $("gameTitle").textContent="Virus X · Guided Virus practice";$("connection").textContent="GUIDED PRACTICE";
+  setupGame();say("Your turn as the Virus: choose a cell in a different body part to spread the infection.");
+ }else{
+  role="immune";state.turn="immune";state.infections=["H1"];state.revealCell="H1";
+  $("gameTitle").textContent="Virus X · Guided Immune practice";$("connection").textContent="GUIDED PRACTICE";
+  setupGame();say("Your turn as the Immune System: the blue cell H1 contains the revealed virus. Scan it.");
+ }
+ render();
+}
+function finishGuidedTutorial(){guidedStage="finish";renderTutorial();if(!$("tutorialDialog").open)$("tutorialDialog").showModal()}
+function finishGuidedAndPlay(){guidedTutorial=false;guidedStage="intro";closeTutorial();startBot()}
 $("tutorialBtn").addEventListener("click",openTutorial);$("tutorialClose").addEventListener("click",closeTutorial);
-$("tutorialBack").addEventListener("click",()=>{if(tutorialIndex>0){tutorialIndex--;renderTutorial()}});
-$("tutorialNext").addEventListener("click",()=>{if(tutorialIndex<tutorialSlides.length-1){tutorialIndex++;renderTutorial()}else closeTutorial()});
+$("tutorialBack").addEventListener("click",()=>{});
+$("tutorialNext").addEventListener("click",()=>{
+ if(guidedStage==="intro"){closeTutorial();beginGuidedStage("virus")}
+ else if(guidedStage==="finish")finishGuidedAndPlay();
+});
 try{if(!localStorage.getItem("virusX_tutorial_seen"))openTutorial()}catch(e){openTutorial()}
-
 
 // Context-aware Coach Bot
 
