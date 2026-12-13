@@ -5,7 +5,7 @@
     ["Play vs Bot","人机对战"],["Practice alone against the computer.","独自与电脑练习。"],["Choose your side","选择你的阵营"],["Immune System","免疫系统"],["Virus","病毒"],
     ["Immune detection difficulty","免疫检测难度"],["Easy · 4 detects","简单 · 4 次检测"],["Medium · 3 detects","中等 · 3 次检测"],["Hard · 2 detects","困难 · 2 次检测"],["Easy · 2 detects","简单 · 2 次检测"],["Hard · 4 detects","困难 · 4 次检测"],["Start game","开始游戏"],
     ["Online Multiplayer","在线多人游戏"],["Play Virus X with another person over the internet. No downloads or server setup required.","通过互联网与其他玩家进行 Virus X 对战，无需下载或搭建服务器。"],
-    ["Host a match · choose your side","创建对局 · 选择你的阵营"],["Immune detection attempts per turn","免疫系统每回合检测次数"],["detection","次检测"],["Create online room","创建在线房间"],
+    ["Host a match · choose your side","创建对局 · 选择你的阵营"],["Immune detection attempts per turn","免疫系统每回合检测次数"],["detections","次检测"],["detection","次检测"],["Create online room","创建在线房间"],
     ["Join a match · enter room code","加入对局 · 输入房间代码"],["Join","加入"],["ROOM CODE","房间代码"],["Share your room code with your opponent. Both players need an internet connection.","将房间代码分享给对手。双方都需要连接互联网。"],
     ["Tutorial","教程"],["Rules","规则"],["LIVE MATCH","正在对局"],["Exit","退出"],["BODY MAP","人体地图"],["YOUR TURN","你的回合"],["OPPONENT","对手回合"],
     ["Infection","感染"],["Defended","已防护"],["Selected / detected","已选择 / 已检测"],["Revealed / weakened","已揭示 / 已削弱"],["CURRENT PHASE","当前阶段"],
