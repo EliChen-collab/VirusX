@@ -129,6 +129,24 @@
   let initial="en";
   try{initial=localStorage.getItem("virusX_language")||"en"}catch(e){}
   if(selector){selector.value=initial;selector.addEventListener("change",()=>applyLanguage(selector.value));}
+  function refreshDifficultyOptions(){
+    const role=document.getElementById("botRole");
+    const difficulty=document.getElementById("difficulty");
+    if(!role||!difficulty)return;
+    const counts=role.value==="virus"?{easy:2,medium:3,hard:4}:{easy:4,medium:3,hard:2};
+    for(const option of difficulty.options){
+      const n=counts[option.value];
+      if(n===undefined)continue;
+      const level=option.value[0].toUpperCase()+option.value.slice(1);
+      const english=level+" · "+n+" detects";
+      const chinese=({Easy:"简单",Medium:"中等",Hard:"困难"}[level])+" · "+n+" 次检测";
+      option.textContent=language==="zh-CN"?chinese:english;
+    }
+  }
+  const roleSelector=document.getElementById("botRole");
+  if(roleSelector)roleSelector.addEventListener("change",refreshDifficultyOptions);
+  applyLanguage(initial);
+  refreshDifficultyOptions();
   const observer=new MutationObserver(records=>{
     for(const record of records){
       if(record.type==="characterData")translateNode(record.target);
