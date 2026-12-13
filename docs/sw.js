@@ -1,4 +1,4 @@
-const CACHE_NAME = "virus-x-pwa-v13";
+const CACHE_NAME = "virus-x-pwa-v14";
 const CORE_ASSETS = [
   "./",
   "./index.html",
