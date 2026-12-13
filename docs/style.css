@@ -456,3 +456,51 @@ h1{letter-spacing:-.045em}
     white-space:nowrap;
   }
 }
+
+
+/* Final header layout fix: keep Install visible on iPad Safari and narrow screens. */
+@media (max-width:1100px){
+  header.topbar{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    height:auto!important;
+    min-height:0!important;
+    gap:12px!important;
+    padding:14px 16px!important;
+    overflow:visible!important;
+  }
+  header.topbar .brand{
+    flex:0 0 auto!important;
+    min-width:0!important;
+  }
+  header.topbar .top-actions{
+    display:flex!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:8px!important;
+    overflow:visible!important;
+  }
+  header.topbar .top-actions #installApp.install-app{
+    order:-10!important;
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    flex:0 0 auto!important;
+    width:auto!important;
+    max-width:100%!important;
+    min-height:44px!important;
+    margin:0 4px 4px 0!important;
+    padding:10px 14px!important;
+    white-space:nowrap!important;
+    position:relative!important;
+    z-index:5!important;
+  }
+}
