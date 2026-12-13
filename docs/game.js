@@ -26,6 +26,11 @@ function render(){
  $("phaseText").textContent=state.gameOver?"The match is complete.":state.turn==="virus"?"Choose one available cell to infect.":"Choose a cell to scan. You have "+state.detectsLeft+" detection(s) left.";
  const takeoverReady=state.turn==="virus"&&state.round%3===0&&state.takeoverUsedRound!==state.round&&state.defended.length>0;const takeoverBtn=$("takeoverBtn");if(takeoverBtn){takeoverBtn.classList.toggle("hidden",!takeoverReady);takeoverBtn.classList.toggle("active",takeoverSelectMode);takeoverBtn.textContent=takeoverSelectMode?"Select a protected cell…":"Take Over Protected Cell";} $("actionHint").textContent=state.gameOver?"Start a new game to play again.":state.turn==="virus"?(takeoverReady?"Infect a new cell, or activate takeover to choose one protected cell.":"Click an unprotected cell to infect it."):"Click a cell to detect whether it contains a virus.";if(state.turn==="immune"&&state.revealCell)say("Virus reveal: "+state.revealCell+" is infected!");
  updateCoach();
+ if(guidedTutorial){
+  $("coachText").textContent=guidedStage==="virus"?"GUIDED 1/2 — You are the Virus. Pick a cell outside the head region to spread infection into a new body part.":"GUIDED 2/2 — You are the Immune System. The blue H1 cell is a guaranteed virus reveal. Click H1 to scan and clear it.";
+  $("actionHint").textContent=guidedStage==="virus"?"Your task: infect one cell in a different body part.":"Your task: scan the blue H1 cell. It is already revealed for you.";
+  $("phaseText").textContent=guidedStage==="virus"?"Choose a cell outside the head region to spread the infection.":"The blue cell H1 contains the virus. Scan it to protect the cell.";
+ }
  $("partsList").innerHTML=regions.map(([label,key])=>{const covered=state.infectionCoverage?!!state.infectionCoverage[key]:cells.some(c=>c.region===key&&infections.includes(c.id));return '<div class="part '+(covered?'complete':'')+'"><span>'+label+'</span><b>'+(covered?'INFECTED':'CLEAR')+'</b></div>'}).join("");
 }
 function say(t){$("gameMessage").textContent=t}
