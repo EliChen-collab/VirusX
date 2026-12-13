@@ -292,6 +292,8 @@
     ["Head (including neck), left arm, right arm, body (including the middle waist cell), left leg and right leg (including the two outer waist cells).","Tête (cou compris), bras gauche, bras droit, torse (y compris la case centrale de la taille), jambe gauche et jambe droite (y compris les deux cases extérieures de la taille)."],
     ["This first playable version translates the written rules into a turn-based loop. If you intended a different meaning for “detecting all virus”, we can adjust the win condition.","Cette première version jouable adapte les règles écrites à un système au tour par tour. Si vous donnez un autre sens à « détecter tous les virus », nous pourrons ajuster la condition de victoire."]
   );
+  translations.push(["Protected","已防护"],["Detected","已检测"]);
+  french.push(["Protected","Protégée"],["Detected","Détectée"]);
   const originals = new WeakMap();
   const replacements = translations.slice().sort((a,b)=>b[0].length-a[0].length);
   let language = "en";
