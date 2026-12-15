@@ -67,9 +67,16 @@ for(const [id,field] of [["storyLayoutSize","size"],["storyLayoutOpacity","opaci
 $("storyLayoutReset").addEventListener("click",()=>{mobileLayout=JSON.parse(JSON.stringify(layoutDefaults));try{localStorage.removeItem(layoutKey)}catch(e){}refreshLayoutEditor();applyMobileLayout()});
 function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
 function msg(s){$("storyToast").textContent=s;$("storyToast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("storyToast").classList.remove("show"),2200)}
+function updateHealthHUD(){
+ const value=Math.max(0,Math.min(100,stability));
+ const bar=$("storyHealthFill"),label=$("storyHealthValue");
+ if(bar)bar.style.width=value+"%";
+ if(label)label.textContent=Math.round(value)+"%";
+ const health=$("storyHealth");if(health)health.classList.toggle("low",value<=30);
+}
 function updateHUD(){
- const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
- $("storyProgress").style.width=((stage)/6*100)+"%";$("storyEnergy").textContent=energy;$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
+ const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;updateHealthHUD();$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
+ $("storyProgress").style.width=((stage)/6*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
  $("storyChapterCount").textContent=(stage+1)+" / 6";
 }
 function boot(){
@@ -111,8 +118,34 @@ function makeAntibody(pos){const g=new THREE.Group(),mat=new THREE.MeshPhongMate
  for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.66,2,5),mat);arm.position.set(s*.34,.42,0);arm.rotation.z=s*.58;g.add(arm);const tip=new THREE.Mesh(new THREE.SphereGeometry(.17,6,5),new THREE.MeshBasicMaterial({color:0x9de9ff}));tip.position.set(s*.62,.76,0);g.add(tip)}
  const core=new THREE.Mesh(new THREE.SphereGeometry(.2,7,6),new THREE.MeshBasicMaterial({color:0x7dc9ff}));core.position.y=-.66;g.add(core);g.position.copy(pos);scene.add(g);return g;}
 function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];rbc=null}
+function applyStageEnvironment(){
+ const palettes=[
+  {bg:0x2a101e,fog:0x4b1e35,floor:0x57283a,light:0xffb1a1,accent:0xff6f91},
+  {bg:0x071d27,fog:0x123b45,floor:0x103b43,light:0x8df5e4,accent:0x48c9bd},
+  {bg:0x10122f,fog:0x25245b,floor:0x191d49,light:0x9baaff,accent:0x8e91ff},
+  {bg:0x17241c,fog:0x304d32,floor:0x263d2a,light:0xb7ed9b,accent:0x9bdc75},
+  {bg:0x260d19,fog:0x4b1727,floor:0x351522,light:0xff8c9c,accent:0xff526f},
+  {bg:0x071b2a,fog:0x12384c,floor:0x0d2b3b,light:0x78d9ed,accent:0x45c7e8}
+ ];
+ const p=palettes[stage];scene.background.setHex(p.bg);scene.fog.color.setHex(p.fog);
+ const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
+ if(floor)floor.material.color.setHex(p.floor);
+ scene.children.filter(o=>o.isLight&&o.type==="DirectionalLight").forEach(o=>o.color.setHex(p.light));
+ // Sparse silhouettes and drifting vesicles create a distinct sense of place without expensive textures.
+ const rng=(n)=>{const x=Math.sin((stage+3)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
+ for(let i=0;i<15;i++){
+  const x=(rng(i+1)-.5)*42,z=-3-rng(i+29)*38,y=-1+rng(i+53)*8;
+  const geo=stage===4?new THREE.SphereGeometry(.32+rng(i+71)*.18,7,5):new THREE.IcosahedronGeometry(.55+rng(i+71)*.55,1);
+  const mat=new THREE.MeshPhongMaterial({color:p.accent,emissive:p.accent,emissiveIntensity:.08,transparent:true,opacity:.12,wireframe:stage===2});
+  const prop=new THREE.Mesh(geo,mat);prop.position.set(x,y,z);scene.add(prop);
+ }
+ if(stage===0||stage===4||stage===5){
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.055,side:THREE.DoubleSide,depthWrite:false}));
+  tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
+ }
+}
 function buildStage(){
- clearStage();player.position.set(0,0,10);stability=100;done=false;
+ clearStage();player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
  if(stage===0){for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),new THREE.MeshStandardMaterial({color:0x873c64,roughness:.5,emissive:0x3b112e,emissiveIntensity:.45}));c.position.set(Math.sin(i*.7)*3,-.1,-i*3);scene.add(c);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
  if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8))}
  if(stage===2){const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,16,12),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7))}
@@ -172,7 +205,7 @@ function loop(){
  scene.children.forEach(o=>{if(o.userData.float)o.position.y=Math.sin(performance.now()*.001+o.position.x)*.4});
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
- renderer.render(scene,camera);frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%6===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%"}
+ renderer.render(scene,camera);frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(320,canvas.clientWidth),h=Math.max(240,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener("resize",resize);
