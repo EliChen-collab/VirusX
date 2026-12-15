@@ -1,12 +1,12 @@
-const CACHE_NAME = "virus-x-pwa-v30";
+const CACHE_NAME = "virus-x-pwa-v31";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20261215-fps1",
-  "./game.js?v=20261215-fps1",
-  "./story.css?v=20261215-fps1",
-  "./story.js?v=20261215-fps1",
-  "./language.js?v=20261215-fps1",
+  "./style.css?v=20261215-antibodyhunt1",
+  "./game.js?v=20261215-antibodyhunt1",
+  "./story.css?v=20261215-antibodyhunt1",
+  "./story.js?v=20261215-antibodyhunt1",
+  "./language.js?v=20261215-antibodyhunt1",
   "./board-small.jpg",
   "./manifest.webmanifest",
   "./icon.svg"
