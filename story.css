@@ -1,0 +1,31 @@
+
+/* Story Mode — isolated 3D campaign UI; the original strategy game remains unchanged. */
+.story-mode{position:fixed;inset:0;z-index:1000;background:#050b14;color:#eef8ff;display:flex;flex-direction:column;overflow:auto}
+.story-mode.hidden{display:none!important}
+.story-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 20px;border-bottom:1px solid #254459;background:rgba(7,17,27,.96)}
+.story-brand{display:flex;align-items:center;gap:12px}.story-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#9b55ff,#3f9dff);font-weight:900;font-size:20px;box-shadow:0 0 24px #8c4dff55}
+.story-brand b{display:block;letter-spacing:.16em}.story-brand small{display:block;color:#89a7ba;font:9px 'DM Mono',monospace;letter-spacing:.16em;margin-top:3px}
+.story-top-actions{display:flex;gap:8px;align-items:center}.story-top button,.story-panel button{border:1px solid #35566d;background:#142a3c;color:#eaf8ff;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.story-main{width:min(1500px,100%);margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;flex:1;min-height:0}
+.story-viewport{position:relative;min-height:480px;border:1px solid #2b5369;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#183d56,#07111c 72%);box-shadow:0 20px 80px #0007}
+#storyCanvas{display:block;width:100%;height:100%;min-height:480px;touch-action:none}
+.story-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#07111c88,transparent 25%,transparent 75%,#07111cbb)}
+.story-hud{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.story-hud-chip{padding:8px 11px;border:1px solid #7adfff55;border-radius:10px;background:#071a2dcc;backdrop-filter:blur(10px);font:10px 'DM Mono',monospace;letter-spacing:.1em;color:#b9efff}
+.story-crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);border:1px solid #a6f6ff88;border-radius:50%;pointer-events:none}
+.story-crosshair:after,.story-crosshair:before{content:"";position:absolute;background:#a6f6ff99}.story-crosshair:after{width:1px;height:34px;left:11px;top:-6px}.story-crosshair:before{height:1px;width:34px;top:11px;left:-6px}
+.story-toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);max-width:90%;padding:10px 15px;border:1px solid #65e8dc77;border-radius:11px;background:#071b2deF;color:#cffff9;font-size:12px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}.story-toast.show{opacity:1}
+.story-controls{position:absolute;left:16px;bottom:15px;display:flex;gap:6px}.story-controls button{width:40px;height:38px;border-radius:9px;background:#0b2134bb;border:1px solid #7adfff55;color:white;font-weight:800;touch-action:none}
+.story-interact{position:absolute;right:16px;bottom:16px;background:linear-gradient(135deg,#8f4eff,#416bff)!important;border:1px solid #c9aaff!important;box-shadow:0 0 22px #8f4eff55}
+.story-panel{display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid #2b5369;border-radius:18px;background:linear-gradient(155deg,#14293a,#0a1723);min-width:0}
+.story-kicker{font:10px 'DM Mono',monospace;letter-spacing:.18em;color:#7ce8e0;margin:0 0 8px}
+.story-panel h1{font-size:clamp(25px,2.5vw,34px);line-height:1.05;letter-spacing:-.04em;margin:0 0 12px}.story-panel p{font-size:13px;line-height:1.7;color:#b6cbd7;margin:0}
+.story-progress-track{height:6px;border-radius:8px;background:#233c50;overflow:hidden;margin-top:8px}.story-progress-track div{height:100%;width:0;background:linear-gradient(90deg,#63e8dd,#9b69ff);transition:width .25s}
+.story-goal{padding:13px;border-radius:12px;background:#102e3b;border:1px solid #2e6b72}.story-goal b{display:block;color:#8df5e4;font-size:10px;letter-spacing:.13em;margin-bottom:7px}.story-goal span{font-size:13px;line-height:1.5}
+.story-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.story-stat{padding:10px 8px;border:1px solid #29495c;border-radius:10px;background:#0c1c2a}.story-stat small{display:block;font:9px 'DM Mono',monospace;color:#8caabb}.story-stat b{display:block;font-size:20px;margin-top:4px}
+.story-hint{font-size:11px!important;color:#8faabb!important}
+.story-panel .story-reset{margin-top:auto;background:transparent;color:#91aabb;border-color:#294354;font-size:11px}
+.story-panel .story-next{background:linear-gradient(135deg,#8f4eff,#416bff);border:0}
+.story-mobile-controls{display:none}
+@media(max-width:900px){.story-main{grid-template-columns:1fr;grid-template-rows:minmax(350px,1fr) auto}.story-viewport,#storyCanvas{min-height:390px}.story-panel{display:grid;grid-template-columns:1fr 1fr}.story-panel>div:first-child{grid-column:1/-1}.story-panel .story-stats{grid-column:1/-1}.story-panel .story-reset,.story-panel .story-next{margin-top:0}}
+@media(max-width:560px){.story-top{padding:10px 12px}.story-top-actions button{padding:9px 10px;font-size:11px}.story-main{padding:8px;gap:9px;grid-template-rows:minmax(340px,55vh) auto}.story-viewport,#storyCanvas{min-height:340px}.story-panel{padding:15px;gap:10px}.story-panel h1{font-size:25px}.story-panel p{font-size:12px}.story-mobile-controls{display:flex;position:absolute;left:12px;bottom:12px;gap:5px}.story-controls{display:none}.story-mobile-controls button{width:38px;height:38px;border-radius:10px;background:#0b2134cc;border:1px solid #7adfff66;color:white;font-weight:900;touch-action:none}.story-interact{right:12px;bottom:12px;padding:11px 13px!important}.story-toast{bottom:62px}}
