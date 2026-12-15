@@ -11,7 +11,7 @@ const chapters=[
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
 ];
-let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0;
+let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set();
 const saveKey="virusX_story_progress_v1";
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
 function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
@@ -35,7 +35,7 @@ function boot(){
  const purple=new THREE.PointLight(0x9b55ff,36,35);purple.position.set(4,5,-4);scene.add(purple);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x102b3a,roughness:.9,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
  for(let i=0;i<24;i++){const g=new THREE.SphereGeometry(.08+Math.random()*.17,6,5),m=new THREE.MeshStandardMaterial({color:[0x1b6375,0x3b2c77,0x176b65][i%3],emissive:0x071b31,roughness:.65});const p=new THREE.Mesh(g,m);p.position.set((Math.random()-.5)*42,Math.random()*12-1,(Math.random()-.5)*55);scene.add(p)}
- makePlayer();buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();
+ makePlayer();baseObjects=new Set(scene.children);buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();
  }catch(e){console.error(e);msg("Could not start the 3D scene on this device.");}
 }
 function makeVirus(){
@@ -53,7 +53,7 @@ function makeCell(pos,color=0x1c8192,size=2.3){
 }
 function marker(pos,color=0x62e2dc,scale=.6){const g=new THREE.Group();const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5,roughness:.2}));g.add(ball);const halo=new THREE.Mesh(new THREE.TorusGeometry(scale*1.45,.035,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.copy(pos);scene.add(g);return g}
 function makeAntibody(pos){const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0xf1f7ff,emissive:0x5474a0,emissiveIntensity:.5,roughness:.3});const stem=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.85,4,8),mat);g.add(stem);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.65,4,8),mat);arm.position.set(s*.38,.55,0);arm.rotation.z=s*.55;g.add(arm)}const glow=new THREE.PointLight(0x8fcaff,2,5);g.add(glow);g.position.copy(pos);scene.add(g);return g}
-function clearStage(){[...targets,...orbs,...antibodies].forEach(o=>scene.remove(o));targets=[];orbs=[];antibodies=[];if(rbc){scene.remove(rbc);rbc=null}}
+function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];rbc=null}
 function buildStage(){
  clearStage();player.position.set(0,0,10);stability=100;done=false;
  if(stage===0){for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),new THREE.MeshStandardMaterial({color:0x873c64,roughness:.5,emissive:0x3b112e,emissiveIntensity:.45}));c.position.set(Math.sin(i*.7)*3,-.1,-i*3);scene.add(c);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
@@ -66,7 +66,7 @@ function buildStage(){
  const hunterCount=stage===5?3:(stage>=2?2:1);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;antibodies.push(makeAntibody(new THREE.Vector3(side*(9+Math.random()*4),1,-8-i*6)))}
  updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
-function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
+function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
 function interact(){
  if(done){stage=0;energy=0;infected=0;$("storyNext").classList.add("hidden");buildStage();return}
  const p=player.position;
@@ -77,6 +77,7 @@ function interact(){
  msg("Move closer to the highlighted target.");
 }
 function move(dt){
+ if(done)return;
  const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const dir=new THREE.Vector3();
  if(keys.KeyW||keys.ArrowUp)dir.add(forward);if(keys.KeyS||keys.ArrowDown)dir.sub(forward);if(keys.KeyD||keys.ArrowRight)dir.add(right);if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
  if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*7.5);player.rotation.y=Math.atan2(dir.x,dir.z)}
