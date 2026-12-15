@@ -90,3 +90,10 @@
 @media(max-width:560px){.story-layout-editor{top:64px;right:8px}}
 
 @media(max-width:560px){.story-top{gap:6px}.story-brand{gap:7px}.story-brand small{display:none}.story-brand-mark{width:32px;height:32px}.story-top-actions{gap:4px;flex-shrink:0}.story-top-actions button{padding:7px 7px;font-size:10px;white-space:nowrap}}
+
+/* Keep mobile controls round and independently multi-touchable. */
+.story-mode.story-touch-device .story-joystick,
+.story-joystick{aspect-ratio:1 / 1;flex:0 0 auto;box-sizing:border-box;border-radius:50%;min-width:0;min-height:0;touch-action:none!important;pointer-events:auto}
+.story-joystick-ring{width:100%;height:100%;aspect-ratio:1 / 1;box-sizing:border-box;border-radius:50%;pointer-events:none}
+.story-joystick-knob{aspect-ratio:1 / 1;flex:0 0 auto;box-sizing:border-box;border-radius:50%}
+.story-interact{touch-action:none!important;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
