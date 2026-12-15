@@ -61,3 +61,8 @@
 /* Keep the Story Mode call-to-action above decorative card layers and reliably clickable. */
 #startStory{position:relative;z-index:3;pointer-events:auto;}
 .story-mode-card:before{pointer-events:none;}
+
+/* Keep the Story Mode launch target above decorative card layers. */
+.story-mode-card{position:relative;isolation:isolate;z-index:2;pointer-events:auto}
+#startStory{position:relative!important;z-index:20!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation}
+.story-mode-card:before,.story-mode-card:after{pointer-events:none!important}
