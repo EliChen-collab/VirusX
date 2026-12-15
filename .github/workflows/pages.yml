@@ -1,4 +1,5 @@
 name: Deploy Virus X to GitHub Pages
+# Each push creates a fresh Pages artifact; do not retry only the deploy job after an artifact upload.
 on:
   push:
     branches: [main]
