@@ -63,7 +63,7 @@ function buildStage(){
  if(stage===4){rbc=new THREE.Group();const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.55,20),new THREE.MeshStandardMaterial({color:0xd83b55,roughness:.35,metalness:.05}));disc.rotation.x=Math.PI/2;rbc.add(disc);const dimple=new THREE.Mesh(new THREE.SphereGeometry(1.1,24,16),new THREE.MeshStandardMaterial({color:0x6e1837,roughness:.5}));dimple.scale.set(1,.16,.65);dimple.position.z=.3;rbc.add(dimple);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
  if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;targets.push(makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45))}}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
- const hunterCount=stage===5?4:2;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;antibodies.push(makeAntibody(new THREE.Vector3(side*(8+Math.random()*5),1,-7-i*5)))}
+ const hunterCount=stage===5?3:(stage>=2?2:1);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;antibodies.push(makeAntibody(new THREE.Vector3(side*(9+Math.random()*4),1,-8-i*6)))}
  updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
@@ -82,17 +82,21 @@ function move(dt){
  if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*7.5);player.rotation.y=Math.atan2(dir.x,dir.z)}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=0;
  let caught=false;
- antibodies.forEach(a=>{
+ antibodies.forEach((a,i)=>{
    const dx=player.position.x-a.position.x,dz=player.position.z-a.position.z;
    const distance=Math.hypot(dx,dz);
-   if(distance>0.001){
-     const speed=stage===5?6.4:5.7;
+   // They only pursue while the player is nearby; beyond this range they lose the trail.
+   if(distance<16&&distance>0.001){
+     const speed=stage===5?3.6:3.2;
      a.position.x+=(dx/distance)*speed*dt;
      a.position.z+=(dz/distance)*speed*dt;
+   }else if(distance>=16){
+     // Slow patrol while searching, instead of homing in from anywhere on the map.
+     a.position.x+=Math.sin(performance.now()*.00045+i*2)*dt*.55;
    }
    a.position.y=1+Math.sin(performance.now()*.004+a.position.x)*.18;
    a.lookAt(player.position.x,1,player.position.z);
-   if(distance<2.15){stability-=dt*48;if(stability<=0)caught=true}
+   if(distance<1.65){stability-=dt*18;if(stability<=0)caught=true}
  });
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
