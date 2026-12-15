@@ -18,7 +18,7 @@ function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden",
 function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
 function msg(s){$("storyToast").textContent=s;$("storyToast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("storyToast").classList.remove("show"),2200)}
 function updateHUD(){
- const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
+ const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
  $("storyProgress").style.width=((stage)/6*100)+"%";$("storyEnergy").textContent=energy;$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
  $("storyChapterCount").textContent=(stage+1)+" / 6";
 }
@@ -98,7 +98,7 @@ let drag=null;canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.cl
 $("storyInteract").addEventListener("click",interact);
 $("storyExit").addEventListener("click",hide);
 $("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=0;done=false;buildStage()}else msg("Complete the current objective to unlock the next chapter.")});
-$("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
+$("storyResetTop").addEventListener("click",()=>$("storyReset").click());\n$("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
 document.querySelectorAll("[data-story-key]").forEach(b=>{const code=b.dataset.storyKey;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[code]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
 $("startStory").addEventListener("click",show);
 })();
