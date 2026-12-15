@@ -36,3 +36,6 @@
 .story-card-chapters{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 20px}
 .story-card-chapters span{padding:6px 8px;border:1px solid #51417b;border-radius:7px;background:#211d3b;color:#cbb6ff;font:9px 'DM Mono',monospace;letter-spacing:.08em}
 @media(max-width:900px){.start-mode-grid{grid-template-columns:1fr;max-width:620px}}
+
+/* Desktop FPS + Minecraft-style first-person controls */
+.story-mode:fullscreen{width:100vw;height:100vh}.story-mode:fullscreen .story-main{width:100%;max-width:none;padding:0;display:block}.story-mode:fullscreen .story-viewport{height:100vh;min-height:100vh;border:0;border-radius:0;box-shadow:none}.story-mode:fullscreen #storyCanvas{width:100%;height:100%;min-height:100vh}.story-mode:fullscreen .story-panel{position:absolute;right:16px;top:76px;width:280px;max-height:calc(100vh - 100px);overflow:auto;opacity:.92}.story-mode:fullscreen .story-top{position:absolute;z-index:3;left:0;right:0;top:0;background:#07111bcc}.story-crosshair{width:4px;height:4px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 2px #000,0 0 4px #000}.story-crosshair:before,.story-crosshair:after{background:#fff;box-shadow:0 0 2px #000}.story-crosshair:before{width:16px;left:-6px;top:1px;height:2px}.story-crosshair:after{height:16px;top:-6px;left:1px;width:2px}
