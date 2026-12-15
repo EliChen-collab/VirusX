@@ -11,7 +11,7 @@ const chapters=[
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
 ];
-let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null;
+let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 const saveKey="virusX_story_progress_v1";
 const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
@@ -83,7 +83,8 @@ function move(dt){
  if(done)return;
  const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const dir=new THREE.Vector3();
  if(keys.KeyW||keys.ArrowUp)dir.add(forward);if(keys.KeyS||keys.ArrowDown)dir.sub(forward);if(keys.KeyD||keys.ArrowRight)dir.add(right);if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
- if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*7.5);player.rotation.y=Math.atan2(dir.x,dir.z)}
+ dir.addScaledVector(forward,moveStick.y);dir.addScaledVector(right,moveStick.x);
+ if(dir.lengthSq()>1)dir.normalize();if(dir.lengthSq()>0.0001){player.position.addScaledVector(dir,dt*7.5);player.rotation.y=Math.atan2(dir.x,dir.z)}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=0;
  let caught=false;
  antibodies.forEach((a,i)=>{
@@ -130,5 +131,13 @@ $("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=
 $("storyResetTop").addEventListener("click",()=>$("storyReset").click());
 $("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
 document.querySelectorAll("[data-story-key]").forEach(b=>{const code=b.dataset.storyKey;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[code]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
+const joystick=$("storyJoystick"),joystickKnob=$("storyJoystickKnob");
+if(joystick&&joystickKnob){
+ const updateStick=e=>{const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=Math.max(1,r.width*.34),len=Math.hypot(dx,dy),scale=len>max?max/len:1;moveStick.x=THREE.MathUtils.clamp(dx*scale/max,-1,1);moveStick.y=THREE.MathUtils.clamp(-dy*scale/max,-1,1);joystickKnob.style.transform="translate("+dx*scale+"px,"+dy*scale+"px)";};
+ const releaseStick=e=>{if(stickPointer!==e.pointerId)return;stickPointer=null;moveStick.x=0;moveStick.y=0;joystickKnob.style.transform="translate(0px,0px)";};
+ joystick.addEventListener("pointerdown",e=>{e.preventDefault();if(stickPointer!==null)return;stickPointer=e.pointerId;joystick.setPointerCapture?.(e.pointerId);updateStick(e)});
+ joystick.addEventListener("pointermove",e=>{if(stickPointer===e.pointerId){e.preventDefault();updateStick(e)}});
+ joystick.addEventListener("pointerup",releaseStick);joystick.addEventListener("pointercancel",releaseStick);joystick.addEventListener("lostpointercapture",releaseStick);
+}
 
 })();
