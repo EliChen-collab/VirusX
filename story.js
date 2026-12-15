@@ -11,7 +11,7 @@ const chapters=[
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
 ];
-let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0;
+let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0;
 const saveKey="virusX_story_progress_v1";
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
 function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
@@ -88,13 +88,13 @@ function loop(){
  scene.children.forEach(o=>{if(o.userData.float)o.position.y=Math.sin(performance.now()*.001+o.position.x)*.4});
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
- renderer.render(scene,camera);if(++frame%6===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%"}
+ renderer.render(scene,camera);frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%6===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%"}
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(320,canvas.clientWidth),h=Math.max(240,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener("resize",resize);
 document.addEventListener("keydown",e=>{if(root.classList.contains("hidden"))return;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==="KeyE"||e.code==="Space")interact()});
 document.addEventListener("keyup",e=>{keys[e.code]=false});
-canvas.addEventListener("click",()=>{if(document.pointerLockElement!==canvas&&!root.classList.contains("hidden"))canvas.requestPointerLock?.()});document.addEventListener("mousemove",e=>{if(document.pointerLockElement!==canvas)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.25,1.25)});
+canvas.addEventListener("click",()=>{if(document.pointerLockElement!==canvas&&!root.classList.contains("hidden"))canvas.requestPointerLock?.()});document.addEventListener("mousemove",e=>{if(document.pointerLockElement!==canvas)return;yaw+=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.25,1.25)});
 $("storyInteract").addEventListener("click",interact);$("storyFullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement!==root)await root.requestFullscreen();else await document.exitFullscreen();resize();}catch(e){msg("Fullscreen is unavailable in this browser.")}});document.addEventListener("fullscreenchange",()=>{resize();const b=$("storyFullscreen");if(b)b.textContent=document.fullscreenElement===root?"⤢ Exit game fullscreen":"⛶ Fullscreen game";});
 $("storyExit").addEventListener("click",hide);
 $("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=0;done=false;buildStage()}else msg("Complete the current objective to unlock the next chapter.")});
