@@ -66,3 +66,9 @@
 .story-mode-card{position:relative;isolation:isolate;z-index:2;pointer-events:auto}
 #startStory{position:relative!important;z-index:20!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation}
 .story-mode-card:before,.story-mode-card:after{pointer-events:none!important}
+
+
+/* Runtime touch-device detection: show and position the joystick even when a tablet requests desktop layout. */
+.story-mode.story-touch-device .story-joystick{display:block!important;position:absolute;z-index:12;left:18px;bottom:18px;width:138px;height:138px;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
+.story-mode.story-touch-device .story-interact{z-index:12;right:16px;bottom:18px;min-height:52px;touch-action:manipulation}
+@media(max-width:560px){.story-mode.story-touch-device .story-joystick{width:124px;height:124px;left:14px;bottom:14px}}
