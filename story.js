@@ -98,7 +98,8 @@ let drag=null;canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.cl
 $("storyInteract").addEventListener("click",interact);
 $("storyExit").addEventListener("click",hide);
 $("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=0;done=false;buildStage()}else msg("Complete the current objective to unlock the next chapter.")});
-$("storyResetTop").addEventListener("click",()=>$("storyReset").click());\n$("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
+$("storyResetTop").addEventListener("click",()=>$("storyReset").click());
+$("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
 document.querySelectorAll("[data-story-key]").forEach(b=>{const code=b.dataset.storyKey;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[code]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
 $("startStory").addEventListener("click",show);
 })();
