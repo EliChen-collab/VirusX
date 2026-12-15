@@ -87,7 +87,7 @@ function move(dt){
    const distance=Math.hypot(dx,dz);
    // They only pursue while the player is nearby; beyond this range they lose the trail.
    if(distance<16&&distance>0.001){
-     const speed=stage===5?3.6:3.2;
+     const speed=stage===5?2.7:3.2;
      a.position.x+=(dx/distance)*speed*dt;
      a.position.z+=(dz/distance)*speed*dt;
    }else if(distance>=16){
