@@ -88,3 +88,5 @@
 @media(hover:none) and (pointer:coarse){.story-layout-open{display:inline-flex!important;align-items:center}}
 .story-mode.story-touch-device .story-layout-open{display:inline-flex!important}
 @media(max-width:560px){.story-layout-editor{top:64px;right:8px}}
+
+@media(max-width:560px){.story-top{gap:6px}.story-brand{gap:7px}.story-brand small{display:none}.story-brand-mark{width:32px;height:32px}.story-top-actions{gap:4px;flex-shrink:0}.story-top-actions button{padding:7px 7px;font-size:10px;white-space:nowrap}}
