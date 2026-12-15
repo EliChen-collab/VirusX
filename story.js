@@ -3,6 +3,8 @@
 const $=id=>document.getElementById(id);
 const root=$("storyMode"),canvas=$("storyCanvas");
 if(!root||!canvas)return;
+// Detect touch hardware directly so the movement joystick is not hidden by desktop-mode media queries.
+if((navigator.maxTouchPoints||0)>0||("ontouchstart" in window))root.classList.add("story-touch-device");
 const chapters=[
  {name:"The Entry",tag:"01 / INVASION",title:"Enter through the mouth",desc:"You are Virus X, a newly imagined virus. Find the glowing passage at the back of the mouth and enter the body.",goal:"Reach the glowing throat passage.",hint:"Move with W A S D or the arrow keys. The camera follows you."},
  {name:"First Contact",tag:"02 / CELL MEMBRANE",title:"Breach the cell membrane",desc:"A nearby cell stands between you and the bloodstream. Reach its membrane and interact to begin a fictional infection.",goal:"Approach the cell and press E to infect its membrane.",hint:"Move close to the large cyan cell, then press E or tap INTERACT."},
