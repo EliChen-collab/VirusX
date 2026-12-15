@@ -158,3 +158,13 @@
 @media(max-width:560px){.story-top{padding:8px 10px}.story-main{padding:6px;gap:7px;grid-template-rows:minmax(340px,58vh) auto}.story-viewport,#storyCanvas{min-height:340px}.story-hud{top:9px;left:9px;right:9px;gap:5px}.story-hud-chip{padding:6px 7px;font-size:8px}.story-panel{padding:12px;border-radius:12px}.story-panel h1{font-size:23px}.story-panel p{font-size:11px}.story-stat b{font-size:17px}}
 /* Fullscreen keeps the mission HUD, crosshair and touch controls but hides chrome. */
 .story-mode:fullscreen .story-viewport:after{display:none}
+
+/* Stage atmosphere and fullscreen vital-stability HUD */
+.story-health{display:none}
+.story-mode:fullscreen .story-health{display:flex;position:absolute;z-index:9;left:22px;bottom:20px;width:min(270px,42vw);align-items:center;gap:10px;padding:11px 13px;border:1px solid #7adfff55;border-radius:9px;background:#061522df;box-shadow:0 5px 24px #0008;color:#eafaff;font:10px 'DM Mono',monospace;letter-spacing:.09em;backdrop-filter:blur(5px)}
+.story-health-label{white-space:nowrap;color:#a9cbd7;font-size:9px}
+.story-health-track{height:9px;flex:1;min-width:40px;overflow:hidden;border-radius:99px;background:#29414e}
+.story-health-fill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#47d8a0,#a6edb5);transition:width .16s linear}
+.story-health b{min-width:34px;text-align:right;font-size:11px}
+.story-health.low .story-health-fill{background:linear-gradient(90deg,#ff536c,#ffad66)}
+@media(max-width:560px){.story-mode:fullscreen .story-health{left:10px;bottom:12px;width:min(230px,58vw);padding:9px 10px;gap:7px}.story-mode:fullscreen .story-health-label{font-size:8px}}
