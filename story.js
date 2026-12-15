@@ -30,7 +30,7 @@ function applyMobileLayout(){
   el.style.position="absolute";el.style.left=v.x+"%";el.style.top=v.y+"%";el.style.right="auto";el.style.bottom="auto";
   el.style.transform="translate(-50%,-50%) scale("+Math.max(.6,Math.min(1.6,v.size/100))+")";
   el.style.transformOrigin="center center";el.style.opacity=String(v.opacity/100);el.style.zIndex="999";el.style.visibility="visible";
-  if(key==="joystick"){el.style.width="132px";el.style.height="132px";}
+  if(key==="joystick"){el.style.width="132px";el.style.height="132px";el.style.aspectRatio="1 / 1";el.style.flex="0 0 132px";el.style.borderRadius="50%";el.style.boxSizing="border-box";}
  }
 }
 function saveMobileLayout(){try{localStorage.setItem(layoutKey,JSON.stringify(mobileLayout))}catch(e){}applyMobileLayout()}
@@ -156,7 +156,25 @@ window.addEventListener("resize",resize);
 document.addEventListener("keydown",e=>{if(root.classList.contains("hidden"))return;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==="KeyE"||e.code==="Space")interact()});
 document.addEventListener("keyup",e=>{keys[e.code]=false});
 canvas.addEventListener("click",()=>{if(document.pointerLockElement!==canvas&&!root.classList.contains("hidden")&&matchMedia("(hover:hover) and (pointer:fine)").matches)canvas.requestPointerLock?.()});document.addEventListener("mousemove",e=>{if(document.pointerLockElement!==canvas)return;yaw+=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0022,-1.25,1.25)});canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"){touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId)}});canvas.addEventListener("pointermove",e=>{if(!touchLook||e.pointerId!==touchLook.id)return;const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;yaw+=dx*.006;pitch=THREE.MathUtils.clamp(pitch-dy*.006,-1.25,1.25);touchLook.x=e.clientX;touchLook.y=e.clientY});const endTouchLook=e=>{if(touchLook&&e.pointerId===touchLook.id)touchLook=null};canvas.addEventListener("pointerup",endTouchLook);canvas.addEventListener("pointercancel",endTouchLook);
-$("storyInteract").addEventListener("click",interact);$("storyFullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement!==root)await root.requestFullscreen();else await document.exitFullscreen();resize();}catch(e){msg("Fullscreen is unavailable in this browser.")}});document.addEventListener("fullscreenchange",()=>{resize();const b=$("storyFullscreen");if(b)b.textContent=document.fullscreenElement===root?"⤢ Exit game fullscreen":"⛶ Fullscreen game";});
+let touchInteractActive=false,lastTouchInteract=0;
+const interactButton=$("storyInteract");
+interactButton.style.touchAction="none";
+interactButton.addEventListener("pointerdown",e=>{
+ if(e.pointerType!=="touch")return;
+ e.preventDefault();e.stopPropagation();
+ if(touchInteractActive)return;
+ touchInteractActive=true;lastTouchInteract=Date.now();
+ try{interactButton.setPointerCapture(e.pointerId)}catch(_){}
+ interact();
+});
+const releaseInteract=e=>{if(e.pointerType==="touch")touchInteractActive=false};
+interactButton.addEventListener("pointerup",releaseInteract);
+interactButton.addEventListener("pointercancel",releaseInteract);
+interactButton.addEventListener("lostpointercapture",()=>{touchInteractActive=false});
+interactButton.addEventListener("click",e=>{
+ if(Date.now()-lastTouchInteract<800){e.preventDefault();e.stopPropagation();return}
+ interact();
+});$("storyFullscreen").addEventListener("click",async()=>{try{if(document.fullscreenElement!==root)await root.requestFullscreen();else await document.exitFullscreen();resize();}catch(e){msg("Fullscreen is unavailable in this browser.")}});document.addEventListener("fullscreenchange",()=>{resize();const b=$("storyFullscreen");if(b)b.textContent=document.fullscreenElement===root?"⤢ Exit game fullscreen":"⛶ Fullscreen game";});
 $("storyExit").addEventListener("click",hide);
 $("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=0;done=false;buildStage()}else msg("Complete the current objective to unlock the next chapter.")});
 $("storyResetTop").addEventListener("click",()=>$("storyReset").click());
