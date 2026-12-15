@@ -18,9 +18,38 @@ const saveKey="virusX_story_progress_v1";
 const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
-function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if((navigator.maxTouchPoints||0)>0||("ontouchstart" in window)){root.classList.add("story-touch-device");const stick=$("storyJoystick"),ring=stick?.querySelector(".story-joystick-ring"),knob=$("storyJoystickKnob");if(stick){Object.assign(stick.style,{display:"block",visibility:"visible",opacity:"1",position:"absolute",zIndex:"999",left:"16px",bottom:"16px",width:"132px",height:"132px",pointerEvents:"auto",touchAction:"none"});if(ring)Object.assign(ring.style,{display:"grid",visibility:"visible",opacity:"1",position:"absolute",inset:"0",border:"2px solid rgba(140,232,255,.9)",borderRadius:"50%",background:"radial-gradient(circle,rgba(24,59,85,.9),rgba(11,28,45,.95))",placeItems:"center"});if(knob)Object.assign(knob.style,{display:"block",visibility:"visible",opacity:"1",width:"54px",height:"54px",border:"2px solid #d4faff",borderRadius:"50%",background:"linear-gradient(145deg,#64dfff,#23618d)",pointerEvents:"none"});}}if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
+function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if((navigator.maxTouchPoints||0)>0||("ontouchstart" in window)){root.classList.add("story-touch-device");const stick=$("storyJoystick"),ring=stick?.querySelector(".story-joystick-ring"),knob=$("storyJoystickKnob");if(stick){Object.assign(stick.style,{display:"block",visibility:"visible",position:"absolute",zIndex:"999",pointerEvents:"auto",touchAction:"none"});if(ring)Object.assign(ring.style,{display:"grid",visibility:"visible",border:"2px solid rgba(140,232,255,.9)",borderRadius:"50%",background:"radial-gradient(circle,rgba(24,59,85,.9),rgba(11,28,45,.95))",placeItems:"center"});if(knob)Object.assign(knob.style,{display:"block",visibility:"visible",width:"54px",height:"54px",border:"2px solid #d4faff",borderRadius:"50%",background:"linear-gradient(145deg,#64dfff,#23618d)",pointerEvents:"none"});applyMobileLayout();}}if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
 window.startVirusXStory=show;
- function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
+ const layoutKey="virusX_story_mobile_layout_v1";
+const layoutDefaults={joystick:{x:12,y:82,size:100,opacity:90},interact:{x:87,y:86,size:100,opacity:95}};
+let mobileLayout=JSON.parse(JSON.stringify(layoutDefaults));
+try{const saved=JSON.parse(localStorage.getItem(layoutKey)||"null");if(saved)for(const key of ["joystick","interact"])if(saved[key])mobileLayout[key]={...layoutDefaults[key],...saved[key]};}catch(e){}
+function applyMobileLayout(){
+ for(const [key,id] of [["joystick","storyJoystick"],["interact","storyInteract"]]){
+  const el=$(id),v=mobileLayout[key];if(!el)continue;
+  el.style.position="absolute";el.style.left=v.x+"%";el.style.top=v.y+"%";el.style.right="auto";el.style.bottom="auto";
+  el.style.transform="translate(-50%,-50%) scale("+Math.max(.6,Math.min(1.6,v.size/100))+")";
+  el.style.transformOrigin="center center";el.style.opacity=String(v.opacity/100);el.style.zIndex="999";el.style.visibility="visible";
+  if(key==="joystick"){el.style.width="132px";el.style.height="132px";}
+ }
+}
+function saveMobileLayout(){try{localStorage.setItem(layoutKey,JSON.stringify(mobileLayout))}catch(e){}applyMobileLayout()}
+function refreshLayoutEditor(){
+ const key=$("storyLayoutTarget").value,v=mobileLayout[key];
+ for(const [id,value,label] of [["storyLayoutSize",v.size,"storyLayoutSizeValue"],["storyLayoutOpacity",v.opacity,"storyLayoutOpacityValue"],["storyLayoutX",v.x,"storyLayoutXValue"],["storyLayoutY",v.y,"storyLayoutYValue"]]){
+  $(id).value=String(value);$(label).textContent=value+"%";
+ }
+}
+const layoutEditor=$("storyLayoutEditor");
+$("storyLayoutOpen").addEventListener("click",()=>{layoutEditor.classList.remove("hidden");refreshLayoutEditor()});
+function closeLayoutEditor(){layoutEditor.classList.add("hidden")}
+$("storyLayoutClose").addEventListener("click",closeLayoutEditor);$("storyLayoutDone").addEventListener("click",closeLayoutEditor);
+$("storyLayoutTarget").addEventListener("change",refreshLayoutEditor);
+for(const [id,field] of [["storyLayoutSize","size"],["storyLayoutOpacity","opacity"],["storyLayoutX","x"],["storyLayoutY","y"]]){
+ $(id).addEventListener("input",e=>{const key=$("storyLayoutTarget").value;mobileLayout[key][field]=Number(e.target.value);$(id==="storyLayoutSize"?"storyLayoutSizeValue":id==="storyLayoutOpacity"?"storyLayoutOpacityValue":id==="storyLayoutX"?"storyLayoutXValue":"storyLayoutYValue").textContent=e.target.value+"%";saveMobileLayout()});
+}
+$("storyLayoutReset").addEventListener("click",()=>{mobileLayout=JSON.parse(JSON.stringify(layoutDefaults));try{localStorage.removeItem(layoutKey)}catch(e){}refreshLayoutEditor();applyMobileLayout()});
+function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
 function msg(s){$("storyToast").textContent=s;$("storyToast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("storyToast").classList.remove("show"),2200)}
 function updateHUD(){
  const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
