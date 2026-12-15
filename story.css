@@ -72,3 +72,19 @@
 .story-mode.story-touch-device .story-joystick{display:block!important;position:absolute;z-index:12;left:18px;bottom:18px;width:138px;height:138px;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
 .story-mode.story-touch-device .story-interact{z-index:12;right:16px;bottom:18px;min-height:52px;touch-action:manipulation}
 @media(max-width:560px){.story-mode.story-touch-device .story-joystick{width:124px;height:124px;left:14px;bottom:14px}}
+
+/* Mobile control layout editor */
+.story-layout-open{display:none}
+.story-layout-editor{position:fixed;z-index:2005;top:76px;right:14px;width:min(320px,calc(100vw - 28px));padding:14px;border:1px solid #527c98;border-radius:14px;background:rgba(5,17,29,.97);box-shadow:0 18px 55px #000b;color:#eaf8ff;backdrop-filter:blur(14px)}
+.story-layout-editor.hidden{display:none!important}
+.story-layout-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.story-layout-head b{display:block;font-size:14px}.story-layout-head small{display:block;color:#8faabb;font-size:10px;margin-top:3px}
+.story-layout-head button,.story-layout-footer button{border:1px solid #42647a;border-radius:8px;padding:7px 10px;background:#142a3c;color:#effbff;font-weight:700}
+.story-layout-field{display:block;margin:12px 0;color:#a8c6d7;font:9px 'DM Mono',monospace;letter-spacing:.1em}
+.story-layout-field output{float:right;color:#9df5d6;font-weight:700}
+.story-layout-field select{display:block;width:100%;margin-top:7px;padding:9px;border:1px solid #35566d;border-radius:8px;background:#0b1d2b;color:#effbff}
+.story-layout-field input{display:block;width:100%;margin-top:8px;accent-color:#7c74ff;touch-action:pan-y}
+.story-layout-footer{display:flex;justify-content:space-between;gap:8px;margin-top:14px}.story-layout-footer #storyLayoutDone{background:linear-gradient(135deg,#8f4eff,#416bff);border-color:#a98aff}
+@media(hover:none) and (pointer:coarse){.story-layout-open{display:inline-flex!important;align-items:center}}
+.story-mode.story-touch-device .story-layout-open{display:inline-flex!important}
+@media(max-width:560px){.story-layout-editor{top:64px;right:8px}}
