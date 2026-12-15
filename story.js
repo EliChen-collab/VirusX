@@ -13,6 +13,8 @@ const chapters=[
 ];
 let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null;
 const saveKey="virusX_story_progress_v1";
+const startButton=$("startStory");
+if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
 function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
 function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
@@ -127,5 +129,5 @@ $("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=
 $("storyResetTop").addEventListener("click",()=>$("storyReset").click());
 $("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
 document.querySelectorAll("[data-story-key]").forEach(b=>{const code=b.dataset.storyKey;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[code]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
-$("startStory").addEventListener("click",show);
+
 })();
