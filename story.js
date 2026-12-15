@@ -1,0 +1,104 @@
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const root=$("storyMode"),canvas=$("storyCanvas");
+if(!root||!canvas)return;
+const chapters=[
+ {name:"The Entry",tag:"01 / INVASION",title:"Enter through the mouth",desc:"You are Virus X, a newly imagined virus. Find the glowing passage at the back of the mouth and enter the body.",goal:"Reach the glowing throat passage.",hint:"Move with W A S D or the arrow keys. The camera follows you."},
+ {name:"First Contact",tag:"02 / CELL MEMBRANE",title:"Breach the cell membrane",desc:"A nearby cell stands between you and the bloodstream. Reach its membrane and interact to begin a fictional infection.",goal:"Approach the cell and press E to infect its membrane.",hint:"Move close to the large cyan cell, then press E or tap INTERACT."},
+ {name:"Hidden Code",tag:"03 / DNA ALTERATION",title:"Rewrite the genetic signal",desc:"Inside the cell, reach the DNA core. Change the fictional genetic signal so the immune system has trouble recognizing you.",goal:"Reach the DNA core and interact.",hint:"The DNA core is the bright double-helix marker in the center."},
+ {name:"Take Resources",tag:"04 / CELLULAR RESOURCES",title:"Drain the organelles",desc:"Collect energy from the mitochondria and resources from the vacuoles. These fictional resources help Virus X reproduce.",goal:"Collect 3 organelle energy orbs.",hint:"Find the three glowing resource orbs and press E near each one."},
+ {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
+ {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
+];
+let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0;
+const saveKey="virusX_story_progress_v1";
+try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
+function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
+function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
+function msg(s){$("storyToast").textContent=s;$("storyToast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("storyToast").classList.remove("show"),2200)}
+function updateHUD(){
+ const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
+ $("storyProgress").style.width=((stage)/6*100)+"%";$("storyEnergy").textContent=energy;$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
+ $("storyChapterCount").textContent=(stage+1)+" / 6";
+}
+function boot(){
+ if(typeof window.THREE==="undefined"){msg("3D engine could not load. Check your internet connection and refresh.");return}
+ THREE=window.THREE;started=true;
+ try{
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x07111c);scene.fog=new THREE.FogExp2(0x07111c,.026);
+ camera=new THREE.PerspectiveCamera(62,1,.1,180);camera.position.set(0,7,13);
+ clock=new THREE.Clock();
+ scene.add(new THREE.HemisphereLight(0x9bdcff,0x120d28,2.0));
+ const key=new THREE.DirectionalLight(0xc5f4ff,2.3);key.position.set(-7,13,8);key.castShadow=true;scene.add(key);
+ const purple=new THREE.PointLight(0x9b55ff,36,35);purple.position.set(4,5,-4);scene.add(purple);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x102b3a,roughness:.9,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
+ for(let i=0;i<75;i++){const g=new THREE.SphereGeometry(.08+Math.random()*.17,8,8),m=new THREE.MeshStandardMaterial({color:[0x1b6375,0x3b2c77,0x176b65][i%3],emissive:0x071b31,roughness:.65});const p=new THREE.Mesh(g,m);p.position.set((Math.random()-.5)*42,Math.random()*12-1,(Math.random()-.5)*55);scene.add(p)}
+ makePlayer();buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();
+ }catch(e){console.error(e);msg("Could not start the 3D scene on this device.");}
+}
+function makeVirus(){
+ const group=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(.62,24,18),new THREE.MeshStandardMaterial({color:0x9e55ff,emissive:0x4a13a0,emissiveIntensity:1.15,roughness:.3,metalness:.15}));core.castShadow=true;group.add(core);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.86,.045,8,48),new THREE.MeshBasicMaterial({color:0xd8a6ff}));ring.rotation.x=Math.PI/2;group.add(ring);
+ for(let i=0;i<12;i++){const a=i*Math.PI*2/12,dir=new THREE.Vector3(Math.cos(a),Math.sin(a),.15*Math.sin(a*2)).normalize();const spike=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,8),new THREE.MeshStandardMaterial({color:0xc28aff,emissive:0x43108b,emissiveIntensity:.6}));spike.position.copy(dir.clone().multiplyScalar(.78));spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);group.add(spike);const tip=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xf0d6ff}));tip.position.copy(dir.clone().multiplyScalar(1.02));group.add(tip)}
+ return group;
+}
+function makePlayer(){player=makeVirus();player.position.set(0,0,10);scene.add(player);playerGlow=new THREE.PointLight(0xa45cff,4,8);player.add(playerGlow)}
+function makeCell(pos,color=0x1c8192,size=2.3){
+ const group=new THREE.Group();const shell=new THREE.Mesh(new THREE.SphereGeometry(size,32,24),new THREE.MeshPhysicalMaterial({color,roughness:.25,metalness:.05,transparent:true,opacity:.55,transmission:.12,thickness:.8}));shell.castShadow=true;group.add(shell);
+ const nucleus=new THREE.Mesh(new THREE.SphereGeometry(size*.38,20,16),new THREE.MeshStandardMaterial({color:0x3154a5,emissive:0x153c9c,emissiveIntensity:.7,roughness:.35}));nucleus.position.set(.2,.1,0);group.add(nucleus);
+ for(let i=0;i<5;i++){const mito=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,8),new THREE.MeshStandardMaterial({color:0xffa34f,emissive:0x9a3a13,emissiveIntensity:.45}));mito.position.set(Math.cos(i*1.25)*size*.68,Math.sin(i*1.25)*size*.6,.1);mito.rotation.z=i*.8;group.add(mito)}
+ group.position.copy(pos);scene.add(group);return group;
+}
+function marker(pos,color=0x62e2dc,scale=.6){const g=new THREE.Group();const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5,roughness:.2}));g.add(ball);const halo=new THREE.Mesh(new THREE.TorusGeometry(scale*1.45,.035,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.copy(pos);scene.add(g);return g}
+function makeAntibody(pos){const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0xf1f7ff,emissive:0x5474a0,emissiveIntensity:.5,roughness:.3});const stem=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.85,4,8),mat);g.add(stem);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.65,4,8),mat);arm.position.set(s*.38,.55,0);arm.rotation.z=s*.55;g.add(arm)}const glow=new THREE.PointLight(0x8fcaff,2,5);g.add(glow);g.position.copy(pos);scene.add(g);return g}
+function clearStage(){[...targets,...orbs,...antibodies].forEach(o=>scene.remove(o));targets=[];orbs=[];antibodies=[];if(rbc){scene.remove(rbc);rbc=null}}
+function buildStage(){
+ clearStage();player.position.set(0,0,10);stability=100;done=false;
+ if(stage===0){for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(2.4,24,18),new THREE.MeshStandardMaterial({color:0x873c64,roughness:.5,emissive:0x3b112e,emissiveIntensity:.45}));c.position.set(Math.sin(i*.7)*3,-.1,-i*3);scene.add(c);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
+ if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8))}
+ if(stage===2){const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,32,24),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7))}
+ if(stage===3){for(let i=0;i<3;i++){const p=new THREE.Vector3((i-1)*5,0,-4-Math.sin(i)*3);orbs.push(marker(p,i===1?0x65e8ff:0xffa24b,.72))}for(let i=0;i<7;i++)makeCell(new THREE.Vector3((Math.random()-.5)*20,-.2,-12-Math.random()*15),0x225f76,1.6)}
+ if(stage===4){rbc=new THREE.Group();const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.55,40),new THREE.MeshStandardMaterial({color:0xd83b55,roughness:.35,metalness:.05}));disc.rotation.x=Math.PI/2;rbc.add(disc);const dimple=new THREE.Mesh(new THREE.SphereGeometry(1.1,24,16),new THREE.MeshStandardMaterial({color:0x6e1837,roughness:.5}));dimple.scale.set(1,.16,.65);dimple.position.z=.3;rbc.add(dimple);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
+ if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;targets.push(makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45))}for(let i=0;i<4;i++)antibodies.push(makeAntibody(new THREE.Vector3((Math.random()-.5)*18,1,-7-i*7)))}
+ updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
+}
+function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
+function interact(){
+ if(done){stage=0;energy=0;infected=0;$("storyNext").classList.add("hidden");buildStage();return}
+ const p=player.position;
+ if(stage===0){if(p.z< -12){nextStage();return}}
+ if(stage===1||stage===2||stage===4){const t=targets[targets.length-1];if(t&&p.distanceTo(t.position)<5){if(stage===1)msg("Membrane breached. Fictional infection established.");if(stage===2)msg("Genetic signal altered. Your signature is harder to recognize.");if(stage===4)msg("You boarded the red blood cell. It carries you through the vessel.");nextStage();return}}
+ if(stage===3){const idx=orbs.findIndex(o=>p.distanceTo(o.position)<2.7);if(idx>=0){scene.remove(orbs[idx]);orbs.splice(idx,1);energy++;$("storyEnergy").textContent=energy;if(energy>=3)nextStage();else msg("Resource collected: "+energy+"/3");return}}
+ if(stage===5){const t=targets.find(o=>p.distanceTo(o.position)<3.2);if(t){scene.remove(t);targets=targets.filter(x=>x!==t);infected++;$("storyInfected").textContent=infected;if(infected>=5)nextStage();else msg("Cell infected: "+infected+"/5");return}}
+ msg("Move closer to the highlighted target.");
+}
+function move(dt){
+ const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const dir=new THREE.Vector3();
+ if(keys.KeyW||keys.ArrowUp)dir.add(forward);if(keys.KeyS||keys.ArrowDown)dir.sub(forward);if(keys.KeyD||keys.ArrowRight)dir.add(right);if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
+ if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,dt*7.5);player.rotation.y=Math.atan2(dir.x,dir.z)}
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=Math.sin(performance.now()*.003)*.18;
+ if(stage===5){antibodies.forEach((a,i)=>{a.position.x+=Math.sin(performance.now()*.0007+i*2)*dt*1.7;a.position.z+=Math.cos(performance.now()*.0008+i)*dt*1.3; if(a.position.distanceTo(player.position)<1.35){stability-=dt*20;if(stability<=0){stability=100;player.position.set(0,0,10);msg("Antibody intercepted you. Return to the bloodstream and try again.")}}})}
+}
+function loop(){
+ if(!renderer||root.classList.contains("hidden"))return;
+ const dt=Math.min(clock.getDelta(),.04);move(dt);
+ const desired=new THREE.Vector3(player.position.x*.45,player.position.y+6.2,player.position.z+10.5);camera.position.lerp(desired,.09);camera.lookAt(player.position.x,0,player.position.z-3);
+ scene.children.forEach(o=>{if(o.userData.float)o.position.y=Math.sin(performance.now()*.001+o.position.x)*.4});
+ if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
+ player.rotation.z=Math.sin(performance.now()*.004)*.06;
+ renderer.render(scene,camera);if(++frame%6===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%"}
+}
+function resize(){if(!renderer||!camera)return;const w=Math.max(320,canvas.clientWidth),h=Math.max(240,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+window.addEventListener("resize",resize);
+document.addEventListener("keydown",e=>{if(root.classList.contains("hidden"))return;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==="KeyE"||e.code==="Space")interact()});
+document.addEventListener("keyup",e=>{keys[e.code]=false});
+let drag=null;canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x;yaw-=dx*.006;drag={x:e.clientX,y:e.clientY}});canvas.addEventListener("pointerup",()=>drag=null);
+$("storyInteract").addEventListener("click",interact);
+$("storyExit").addEventListener("click",hide);
+$("storyNext").addEventListener("click",()=>{if(done){stage=0;energy=0;infected=0;done=false;buildStage()}else msg("Complete the current objective to unlock the next chapter.")});
+$("storyReset").addEventListener("click",()=>{if(confirm("Restart the Virus X story from Chapter 1?")){stage=0;energy=0;infected=0;done=false;try{localStorage.removeItem(saveKey)}catch(e){}buildStage()}});
+document.querySelectorAll("[data-story-key]").forEach(b=>{const code=b.dataset.storyKey;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[code]=true});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
+$("startStory").addEventListener("click",show);
+})();
