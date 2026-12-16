@@ -359,6 +359,11 @@ function createInsaneDetails(){
   for(let i=0;i<18;i++){const x=(rng(i+400)-.5)*17,y=(rng(i+500)-.5)*7,z=-4-rng(i+600)*30;add(root,new THREE.SphereGeometry(.35+rng(i+700)*.6,28,18),mat(0x638f7d,.36,cellTex),x,y,z,1.5,.7,.9)}
   if(stage===2){const nuc=add(root,new THREE.SphereGeometry(1,64,48),nucleusMat,0,.1,-5,5.8,4.4,7);add(root,new THREE.SphereGeometry(1,48,32),mat(0x7383c0,.3,matrixTex,{transparent:true,opacity:.22}),0,.1,-5,5.95,4.55,7.15);for(let i=0;i<80;i++){const a=i*2.399963,yy=Math.sin(a)*3.5,xx=Math.cos(a)*4.5,zz=-5+Math.sin(a*1.7)*5;tube(root,[[xx,yy,zz],[xx*1.03,yy+.18,zz+.3],[xx*.97,yy-.15,zz-.3]],.035,redLight,16)}}
   if(stage===3){for(let i=0;i<14;i++){const x=(i%2?1:-1)*(3.4+(i%5)*1.25),y=(i%3-1)*1.6,z=-4-Math.floor(i/2)*4.6;const m=new THREE.Group();m.position.set(x,y,z);root.add(m);add(m,new THREE.SphereGeometry(1,40,28),mat(0xb47a48,.27,bloodTex),0,0,0,1.8,.72,.82);for(let k=0;k<12;k++){const zz=-.48+k*.08;tube(m,[[-1.2,.05,zz],[-.55,.35,zz+.08],[0,-.28,zz-.05],[.6,.28,zz+.04],[1.2,.02,zz]],.035,redLight,24)}}}
+ }else if(stage===6){
+  // A dedicated research lab finale, visually separate from the bloodstream.
+  add(root,new THREE.SphereGeometry(1,48,32),mat(0x294b68,.5,matrixTex,{transparent:true,opacity:.22,side:THREE.BackSide}),0,0,-12,18,10,32);
+  for(let i=0;i<7;i++){const x=-9+i*3,z=-8-(i%3)*6;add(root,new THREE.BoxGeometry(1.7,1.2,1.2),mat(0x527d9b,.28,matrixTex),x,-1,z);add(root,new THREE.BoxGeometry(1.25,.08,.08),mat(0x7ee5ed,.2,cellTex),x,.0,z)}
+  for(let i=0;i<24;i++){const x=(rng(i+1800)-.5)*22,y=(rng(i+1900)-.5)*8,z=-3-rng(i+2000)*30;add(root,new THREE.SphereGeometry(.06,8,6),mat(0x8fd9ee,.2,matrixTex),x,y,z)}
  }else{
   // New vascular lumen: layered endothelium and deformable biconcave erythrocytes.
   const vessel=add(root,new THREE.CylinderGeometry(12.2,12.2,52,64,1,true),mat(0x8f3449,.3,skinTex,{side:THREE.BackSide}),0,0,-13);vessel.rotation.x=Math.PI/2;
@@ -389,7 +394,8 @@ function applyStageEnvironment(){
   {bg:0x10122f,fog:0x25245b,floor:0x191d49,light:0x9baaff,accent:0x8e91ff},
   {bg:0x17241c,fog:0x304d32,floor:0x263d2a,light:0xb7ed9b,accent:0x9bdc75},
   {bg:0x260d19,fog:0x4b1727,floor:0x351522,light:0xff8c9c,accent:0xff526f},
-  {bg:0x071b2a,fog:0x12384c,floor:0x0d2b3b,light:0x78d9ed,accent:0x45c7e8}
+  {bg:0x071b2a,fog:0x12384c,floor:0x0d2b3b,light:0x78d9ed,accent:0x45c7e8},
+  {bg:0x101a2a,fog:0x253b55,floor:0x1a2b40,light:0x9ad8ff,accent:0x7eabff}
  ];
  const p=palettes[stage];stageBackground=p.bg;stageFog=p.fog;scene.background.setHex(p.bg);scene.fog=new THREE.FogExp2(p.fog,graphicsMode==="low"?.052:.026);const envStart=scene.children.length;
  const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
