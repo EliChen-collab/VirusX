@@ -97,26 +97,69 @@ function boot(){
 }
 function makeVirus(){
  const group=new THREE.Group();
- const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.62,2),new THREE.MeshPhongMaterial({color:0x7836b8,emissive:0x35105d,emissiveIntensity:.7,shininess:42}));group.add(core);
- const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.76,1),new THREE.MeshBasicMaterial({color:0xc18aff,wireframe:true,transparent:true,opacity:.22}));group.add(shell);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.88,.035,6,24),new THREE.MeshBasicMaterial({color:0xd8a6ff}));ring.rotation.x=Math.PI/2;group.add(ring);
- for(let i=0;i<12;i++){const a=i*Math.PI*2/12,dir=new THREE.Vector3(Math.cos(a),Math.sin(a),.15*Math.sin(a*2)).normalize();const spike=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,5),new THREE.MeshPhongMaterial({color:0xb978e8,emissive:0x35105d,shininess:30}));spike.position.copy(dir.clone().multiplyScalar(.78));spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);group.add(spike);const tip=new THREE.Mesh(new THREE.SphereGeometry(.075,6,5),new THREE.MeshBasicMaterial({color:0xf0d6ff}));tip.position.copy(dir.clone().multiplyScalar(1.0));group.add(tip)}
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.58,2),new THREE.MeshPhongMaterial({color:0x7136a9,emissive:0x260b48,emissiveIntensity:.42,shininess:24,flatShading:true}));group.add(core);
+ const envelope=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,2),new THREE.MeshPhongMaterial({color:0x9b61c5,transparent:true,opacity:.28,side:THREE.DoubleSide,shininess:55,depthWrite:false}));group.add(envelope);
+ const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.74,1),new THREE.MeshBasicMaterial({color:0xd2a4ff,wireframe:true,transparent:true,opacity:.13}));group.add(shell);
+ // Repeating envelope glycoproteins: short stalks, bulb heads and fine tips.
+ const count=18;
+ for(let i=0;i<count;i++){
+  const y=1-2*(i+.5)/count,rad=Math.sqrt(1-y*y),a=i*2.39996323;
+  const dir=new THREE.Vector3(Math.cos(a)*rad,y,Math.sin(a)*rad);
+  const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.22,5),new THREE.MeshPhongMaterial({color:0xb78bd8,shininess:30}));
+  stalk.position.copy(dir.clone().multiplyScalar(.77));stalk.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);group.add(stalk);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.085,7,5),new THREE.MeshPhongMaterial({color:i%3===0?0xf0b4e9:0xd6b4f2,emissive:0x31123f,shininess:45}));
+  head.position.copy(dir.clone().multiplyScalar(.91));group.add(head);
+ }
+ // A compact genome coil is visible through the translucent capsid.
+ const genome=new THREE.Mesh(new THREE.TorusKnotGeometry(.24,.035,48,5,2,3),new THREE.MeshPhongMaterial({color:0x55d7d0,emissive:0x155d63,shininess:40}));
+ genome.scale.set(.9,.8,.9);group.add(genome);
  return group;
 }
 function makePlayer(){player=makeVirus();player.position.set(0,0,10);scene.add(player);playerGlow=new THREE.PointLight(0xa45cff,4,8);player.add(playerGlow)}
 function makeCell(pos,color=0x1c8192,size=2.3){
  const group=new THREE.Group();
- const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(size,2),new THREE.MeshPhongMaterial({color,transparent:true,opacity:.24,shininess:65,side:THREE.DoubleSide,depthWrite:false}));group.add(shell);
- const membrane=new THREE.Mesh(new THREE.IcosahedronGeometry(size*.96,1),new THREE.MeshBasicMaterial({color:0x70e8e2,wireframe:true,transparent:true,opacity:.16}));group.add(membrane);
- const nucleus=new THREE.Mesh(new THREE.IcosahedronGeometry(size*.34,2),new THREE.MeshPhongMaterial({color:0x354b9d,emissive:0x14265e,shininess:55}));nucleus.position.set(.2,.1,0);group.add(nucleus);
- for(let i=0;i<5;i++){const mito=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.42,2,5),new THREE.MeshPhongMaterial({color:0xe69a55,emissive:0x572711,shininess:22}));mito.position.set(Math.cos(i*1.25)*size*.67,Math.sin(i*1.25)*size*.58,.1);mito.rotation.z=i*.8;group.add(mito)}
+ const membraneMat=new THREE.MeshPhongMaterial({color,transparent:true,opacity:.32,shininess:38,side:THREE.DoubleSide,depthWrite:false});
+ const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(size,2),membraneMat);shell.scale.set(1,.88,1.04);group.add(shell);
+ const innerMembrane=new THREE.Mesh(new THREE.IcosahedronGeometry(size*.94,1),new THREE.MeshPhongMaterial({color:0x8ce6dc,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));innerMembrane.scale.copy(shell.scale);group.add(innerMembrane);
+ // Sparse membrane receptors and channel proteins.
+ for(let i=0;i<12;i++){
+  const y=1-2*(i+.5)/12,rad=Math.sqrt(1-y*y),a=i*2.399963;
+  const dir=new THREE.Vector3(Math.cos(a)*rad,y,Math.sin(a)*rad);
+  const receptor=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.17,2,5),new THREE.MeshPhongMaterial({color:0xb5f5ed,emissive:0x174e50,shininess:35}));
+  receptor.position.copy(dir.clone().multiplyScalar(size*.98));receptor.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);group.add(receptor);
+ }
+ const nucleus=new THREE.Mesh(new THREE.SphereGeometry(size*.34,12,9),new THREE.MeshPhongMaterial({color:0x354b9d,emissive:0x101d59,shininess:48,transparent:true,opacity:.9}));nucleus.position.set(.2,.1,0);group.add(nucleus);
+ const nucleolus=new THREE.Mesh(new THREE.SphereGeometry(size*.105,8,6),new THREE.MeshPhongMaterial({color:0xb47bd8,emissive:0x482b70,shininess:35}));nucleolus.position.set(.32,.16,size*.08);group.add(nucleolus);
+ // Five mitochondria with visible inner-membrane cristae.
+ for(let i=0;i<5;i++){
+  const mito=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshPhongMaterial({color:0xd78c4e,emissive:0x49220e,shininess:28}));
+  body.scale.set(1.55,.72,.7);mito.add(body);
+  for(let k=-1;k<=1;k++){const crista=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,4,9),new THREE.MeshBasicMaterial({color:0xffd18a}));crista.position.set(k*.105,0,.045);crista.rotation.y=Math.PI/2;mito.add(crista)}
+  const a=i*1.256;mito.position.set(Math.cos(a)*size*.58,Math.sin(a)*size*.5,.12);mito.rotation.z=a;group.add(mito);
+ }
+ // Golgi cisternae: a small stack of curved flattened sacs.
+ for(let i=0;i<4;i++){const sac=new THREE.Mesh(new THREE.TorusGeometry(.27-i*.025,.045,4,12,Math.PI*1.45),new THREE.MeshPhongMaterial({color:0xd9a2e9,emissive:0x42214d,shininess:25}));sac.position.set(-size*.43+i*.035,-size*.18,.2+i*.025);sac.rotation.z=-.4;group.add(sac)}
  group.position.copy(pos);scene.add(group);return group;
 }
 function marker(pos,color=0x62e2dc,scale=.6){const g=new THREE.Group();const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5,roughness:.2}));g.add(ball);const halo=new THREE.Mesh(new THREE.TorusGeometry(scale*1.45,.035,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.copy(pos);scene.add(g);return g}
-function makeAntibody(pos){const g=new THREE.Group(),mat=new THREE.MeshPhongMaterial({color:0xe7f4ff,emissive:0x263d5b,shininess:70});
- const stem=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.82,2,5),mat);stem.position.y=-.18;g.add(stem);
- for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.66,2,5),mat);arm.position.set(s*.34,.42,0);arm.rotation.z=s*.58;g.add(arm);const tip=new THREE.Mesh(new THREE.SphereGeometry(.17,6,5),new THREE.MeshBasicMaterial({color:0x9de9ff}));tip.position.set(s*.62,.76,0);g.add(tip)}
- const core=new THREE.Mesh(new THREE.SphereGeometry(.2,7,6),new THREE.MeshBasicMaterial({color:0x7dc9ff}));core.position.y=-.66;g.add(core);g.position.copy(pos);scene.add(g);return g;}
+function makeAntibody(pos){
+ const g=new THREE.Group();
+ const protein=new THREE.MeshPhongMaterial({color:0xe8eef4,emissive:0x172b3b,shininess:38,flatShading:true});
+ const tipMat=new THREE.MeshPhongMaterial({color:0x9de9ff,emissive:0x235e77,shininess:55});
+ // Y-shaped immunoglobulin: flexible hinge, paired heavy/light-chain arms and Fc stem.
+ const stem=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.72,3,6),protein);stem.position.y=-.38;g.add(stem);
+ const hinge=new THREE.Mesh(new THREE.SphereGeometry(.16,7,6),new THREE.MeshPhongMaterial({color:0xd9e4ec,shininess:32}));hinge.position.y=.04;g.add(hinge);
+ for(const s of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(s*.04,.12,0);arm.rotation.z=-s*.68;
+  const heavy=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.55,3,6),protein);heavy.position.y=.35;arm.add(heavy);
+  const light=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.38,2,5),new THREE.MeshPhongMaterial({color:0xb9cad6,shininess:30}));light.position.set(s*.105,.37,.055);arm.add(light);
+  const binding=new THREE.Mesh(new THREE.SphereGeometry(.13,7,5),tipMat);binding.position.y=.68;arm.add(binding);
+  const glycan=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,4,8),new THREE.MeshBasicMaterial({color:0x82c9dc}));glycan.position.y=-.1;glycan.rotation.x=Math.PI/2;arm.add(glycan);
+  g.add(arm);
+ }
+ const fc=new THREE.Mesh(new THREE.SphereGeometry(.12,7,5),new THREE.MeshPhongMaterial({color:0x8cb4c7,emissive:0x183d50}));fc.position.y=-.79;g.add(fc);
+ g.position.copy(pos);scene.add(g);return g;
+}
 function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];rbc=null}
 function applyStageEnvironment(){
  const palettes=[
@@ -146,11 +189,11 @@ function applyStageEnvironment(){
 }
 function buildStage(){
  clearStage();player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
- if(stage===0){for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),new THREE.MeshStandardMaterial({color:0x873c64,roughness:.5,emissive:0x3b112e,emissiveIntensity:.45}));c.position.set(Math.sin(i*.7)*3,-.1,-i*3);scene.add(c);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
+ if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
  if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8))}
  if(stage===2){const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,16,12),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7))}
  if(stage===3){for(let i=0;i<3;i++){const p=new THREE.Vector3((i-1)*5,0,-4-Math.sin(i)*3);orbs.push(marker(p,i===1?0x65e8ff:0xffa24b,.72))}} // Chapter 4 contains only the three resource orbs; no background cells.
- if(stage===4){rbc=new THREE.Group();const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.34,24),new THREE.MeshPhongMaterial({color:0xc93650,shininess:38}));disc.rotation.x=Math.PI/2;rbc.add(disc);const dimple=new THREE.Mesh(new THREE.SphereGeometry(1.35,12,8),new THREE.MeshPhongMaterial({color:0x7d203d,shininess:24}));dimple.scale.set(1,.12,.72);dimple.position.z=.22;rbc.add(dimple);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.72,.16,5,24),new THREE.MeshBasicMaterial({color:0xf06a78,transparent:true,opacity:.48}));rbc.add(rim);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
+ if(stage===4){rbc=new THREE.Group();const profile=[];for(let i=0;i<=12;i++){const r=2.2*i/12;const y=.32*(1-Math.pow(r/2.2,2))-.19*Math.exp(-Math.pow(r/.72,2));profile.push(new THREE.Vector2(r,y))}const disc=new THREE.Mesh(new THREE.LatheGeometry(profile,28),new THREE.MeshPhongMaterial({color:0xb92743,shininess:22,roughness:.48,side:THREE.DoubleSide}));disc.rotation.x=Math.PI/2;rbc.add(disc);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.88,.12,5,28),new THREE.MeshPhongMaterial({color:0xe65a69,shininess:28}));rbc.add(rim);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
  if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;targets.push(makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45))}}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
  const hunterCount=stage===5?3:(stage>=2?2:1);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;antibodies.push(makeAntibody(new THREE.Vector3(side*(9+Math.random()*4),1,-8-i*6)))}
