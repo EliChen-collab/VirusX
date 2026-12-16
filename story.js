@@ -81,7 +81,7 @@ function updateGraphicsUI(){for(const [id,mode] of [["storyGraphicsLow","low"],[
 function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
  if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,insane?.034:.026)}
- for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=!low;
+ for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
  if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low;if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
  if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
  updateGraphicsUI();
@@ -185,105 +185,78 @@ function makeAntibody(pos){
 }
 function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null}
 function createInsaneDetails(){
- const root=new THREE.Group();root.name="Insane biological detail layer";root.userData.insaneDetail=true;scene.add(root);insaneDetailRoot=root;
- const mat=(color,roughness=.72,metalness=0,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness,metalness,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:opacity===1});
- const add=(parent,geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o};
- const curve=(parent,pts,r,m,segments=48)=>{const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const o=new THREE.Mesh(new THREE.TubeGeometry(path,segments,r,7,false),m);parent.add(o);return o};
- const rng=(n)=>{const x=Math.sin((stage+17)*91.7+n*43.13)*43758.5453;return x-Math.floor(x)};
- // Photoreal-inspired surface relief on every cell: membrane folds, receptor proteins and ribosome granules.
- for(const cell of targets){
-  if(!cell||!cell.isGroup||cell===rbc)continue;
-  const detail=new THREE.Group();cell.add(detail);
-  const membrane=mat(0x9ce4d7,.28,0,.9),protein=mat(0xd7f1e8,.38),ribosome=mat(0x6b83a8,.52),lipid=mat(0xf1b6cb,.24,0,.88);
-  const count=stage===5?72:52;
-  for(let i=0;i<count;i++){
-   const y=1-2*(i+.5)/count,rr=Math.sqrt(1-y*y),a=i*2.39996323;
-   const d=new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr);
-   const p=d.clone().multiplyScalar(2.22);
-   const stalk=add(detail,new THREE.CylinderGeometry(.025,.045,.22,7),protein,p.x,p.y,p.z);
-   stalk.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
-   const head=add(detail,new THREE.SphereGeometry(.065,9,7),membrane,p.x+d.x*.12,p.y+d.y*.12,p.z+d.z*.12,.9,1.2,.9);
-   const bead=add(detail,new THREE.SphereGeometry(.035,7,6),ribosome,p.x+d.x*.19,p.y+d.y*.19,p.z+d.z*.19);
-   bead.userData.insaneSurface=true;
+ // Insane is a separate art direction: hide the stylized scene dressing and build a new
+ // tissue/cellular environment with procedural albedo + bump textures and dense organic meshes.
+ const root=new THREE.Group();root.name="Insane photobiology environment";root.userData.insaneDetail=true;scene.add(root);insaneDetailRoot=root;
+ const canvasTexture=(base,accent,seed=1)=>{
+  const c=document.createElement("canvas");c.width=c.height=512;const ctx=c.getContext("2d");
+  const g=ctx.createRadialGradient(210,170,15,256,256,380);g.addColorStop(0,"#"+accent.toString(16).padStart(6,"0"));g.addColorStop(1,"#"+base.toString(16).padStart(6,"0"));ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
+  let n=seed>>>0;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+  for(let i=0;i<19000;i++){const v=rand(),x=rand()*512,y=rand()*512,a=.025+rand()*.13;ctx.fillStyle=v>.5?"rgba(255,255,255,"+a+")":"rgba(0,0,0,"+a+")";ctx.fillRect(x,y,1+rand()*2,1+rand()*2)}
+  for(let i=0;i<70;i++){const x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+rand()*90-45,y+rand()*90-45,x+rand()*90-45,y+rand()*90-45,x+rand()*130-65,y+rand()*130-65);ctx.strokeStyle="rgba(255,255,255,"+(rand()*.12)+")";ctx.lineWidth=.5+rand()*2;ctx.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
+ };
+ const add=(p,g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o};
+ const tube=(p,pts,r,m,seg=64)=>{const path=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0],v[1],v[2])));const o=new THREE.Mesh(new THREE.TubeGeometry(path,seg,r,8,false),m);p.add(o);return o};
+ const mat=(color,roughness,texture,extra={})=>new THREE.MeshPhysicalMaterial({color,roughness,map:texture,clearcoat:.32,clearcoatRoughness:.38,...extra});
+ const skinTex=canvasTexture(0x783b4b,0xc77a88,stage+11),cellTex=canvasTexture(0x315e68,0x9ac6b8,stage+23),bloodTex=canvasTexture(0x681b2b,0xd94b60,stage+37),matrixTex=canvasTexture(0x263d52,0x7895a2,stage+51);
+ const skin=mat(0xc47786,.34,skinTex),wet=mat(0xe7a4ae,.16,skinTex,{transparent:true,opacity:.72}),cellMat=mat(0x75a99e,.3,cellTex,{transparent:true,opacity:.94}),cellInner=mat(0x466c91,.36,matrixTex),nucleusMat=mat(0x4659a5,.22,canvasTexture(0x242e68,0x8994cf,stage+63),{clearcoat:.8}),red=mat(0xb52d46,.28,bloodTex),redLight=mat(0xe46a78,.22,bloodTex),fiber=mat(0x7aa4a5,.55,matrixTex);
+ const rng=(i)=>{const v=Math.sin((stage+9)*127.1+i*311.7)*43758.5453;return v-Math.floor(v)};
+ const sphere=new THREE.SphereGeometry(1,48,32);
+ // Replace each playable cell's old low-poly contents with a new membrane and organelle model.
+ for(const target of targets){
+  if(!target||!target.isGroup||target===rbc)continue;
+  const first=target.children[0],detail=first&&first.geometry&&first.geometry.parameters&&first.geometry.parameters.detail;
+  if(detail!==2)continue;
+  const radius=first.geometry.parameters.radius||2.3;
+  target.children.forEach(ch=>{ch.visible=false});
+  const model=new THREE.Group();target.add(model);
+  const shell=add(model,new THREE.SphereGeometry(radius,64,48),cellMat,0,0,0,1,.88,1.04);
+  const inner=add(model,new THREE.SphereGeometry(radius*.88,48,32),cellInner,0,0,0,.96,.86,.98);
+  // Irregular microvilli and membrane glycoprotein complexes.
+  for(let i=0;i<190;i++){const y=1-2*(i+.5)/190,a=i*2.399963,rr=Math.sqrt(1-y*y),d=new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr),h=.06+rng(i)*.2;
+   const stem=add(model,new THREE.CylinderGeometry(.012,.025,h,6),i%4?cellMat:wet,d.x*radius,d.y*radius*.88,d.z*radius*1.04);stem.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
+   if(i%3===0)add(model,new THREE.SphereGeometry(.045+rng(i+500)*.035,8,6),wet,d.x*(radius+h),d.y*(radius*.88+h),d.z*(radius*1.04+h));
   }
-  for(let i=0;i<34;i++){
-   const a=rng(i+10)*Math.PI*2,rr=1.1+rng(i+50)*.9;
-   add(detail,new THREE.SphereGeometry(.045+rng(i+80)*.035,7,6),ribosome,Math.cos(a)*rr,Math.sin(a*1.7)*.75,Math.sin(a)*rr);
+  const nucleus=add(model,new THREE.SphereGeometry(radius*.32,48,32),nucleusMat,radius*.12,.05,0,1.08,.94,1);
+  add(model,new THREE.SphereGeometry(radius*.105,32,24),mat(0x9c78b6,.25,matrixTex),radius*.2,.08,radius*.09);
+  // Mitochondria: smooth outer membranes, matrix, and folded inner cristae.
+  for(let i=0;i<Math.max(3,Math.round(radius*2));i++){
+   const a=i*2.399963,mito=new THREE.Group();mito.position.set(Math.cos(a)*radius*.56,Math.sin(a*1.7)*radius*.42,Math.sin(a)*radius*.56);mito.rotation.set(a*.3,a,a*.7);model.add(mito);
+   add(mito,new THREE.SphereGeometry(.28,24,16),mat(0xb36b43,.28,bloodTex),0,0,0,1.65,.72,.78);
+   for(let k=0;k<5;k++){const z=-.19+k*.095;const pts=[[-.37,0,z],[-.2,.13,z+.04],[0,-.11,z-.03],[.2,.13,z+.03],[.37,0,z]];tube(mito,pts,.022,redLight,18)}
   }
-  // Membrane lipid bilayer rim, visible as two softly reflective concentric layers.
-  for(let i=0;i<2;i++){const ring=add(detail,new THREE.TorusGeometry(2.18-i*.07,.035,7,72),lipid,0,0,0,1,1,1);ring.rotation.x=Math.PI/2}
-  detail.visible=true;
+  // Rough endoplasmic reticulum and ribosome particles.
+  for(let k=0;k<4;k++){const pts=[];for(let j=0;j<24;j++){const t=j/23;pts.push([Math.sin(t*9+k)*radius*.52,Math.cos(t*13+k)*radius*.4,-radius*.7+t*radius*1.4])}tube(model,pts,.035,fiber,48)}
+  for(let i=0;i<170;i++){const a=rng(i+800)*Math.PI*2,r=.55+ rng(i+900)*radius*.85,y=(rng(i+1000)-.5)*radius*.9;add(model,new THREE.SphereGeometry(.018+rng(i+1100)*.018,6,5),cellInner,Math.cos(a)*r,y,Math.sin(a)*r)}
  }
  if(stage===0){
-  const flesh=mat(0xb85d78,.46),wet=mat(0xe7a0b1,.2,0,.58),enamel=mat(0xf1e8d8,.18),gum=mat(0x9d405e,.42);
-  // Layered palate and throat: asymmetric rugae, glandular bumps and saliva filaments.
-  for(let row=0;row<7;row++){
-   const z=1-row*3.15,pts=[];
-   for(let j=0;j<=24;j++){const x=-8+j*(16/24);pts.push([x,2.65+Math.sin(j*.48+row*.7)*.34+Math.sin(j*1.23)*.11,z+Math.sin(j*.3+row)*.14])}
-   curve(root,pts,.17+row%2*.035,flesh,60);
-   for(let j=0;j<18;j++){const x=-7.6+j*.9;add(root,new THREE.SphereGeometry(.13,8,6),wet,x,2.7+Math.sin(j*.48+row*.7)*.34,z+Math.sin(j*.3+row)*.14,.8,1,.85)}
-  }
-  for(let side of [-1,1]){
-   for(let i=0;i<9;i++){
-    const z=2-i*2.05,x=side*(4.5+Math.sin(i*.65)*.28);
-    const tooth=add(root,new THREE.ConeGeometry(.36,.95,16,4),enamel,x,-1.42,z,1,1,1);tooth.rotation.z=side*.13;
-    add(root,new THREE.SphereGeometry(.43,14,9),gum,x,-1.88,z,.95,.45,1.05);
-   }
-   for(let i=0;i<12;i++){
-    const x=side*(.7+i*.22),z=-1-i*1.1;
-    curve(root,[[x,-.1,z],[x+side*.18,.18,z-.35],[x+side*.08,.22,z-.8]],.018,wet,14);
-   }
-  }
-  // Soft-tissue papillae and vascular capillary threads.
-  for(let i=0;i<80;i++){
-   const x=(rng(i+300)-.5)*15,z=-2-rng(i+400)*28,y=-1.2+rng(i+500)*4;
-   add(root,new THREE.SphereGeometry(.045+rng(i+600)*.06,7,5),i%3?flesh:wet,x,y,z,1.4,.7,1.1);
-  }
-  for(let side of [-1,1])for(let i=0;i<6;i++)curve(root,[[side*5,-1,-i*4],[side*5.8,-.1,-i*4-1],[side*5.4,1,-i*4-3]],.035,mat(0x7e334c,.5),24);
+  // New oral cavity: curved mucosal tunnel, wet tongue, palatal rugae, gingiva and enamel.
+  add(root,new THREE.SphereGeometry(1,64,40),skin,0,4,-13,10,5.2,25);
+  add(root,new THREE.SphereGeometry(1,64,40),wet,0,-3.5,-14,8.5,1.45,24);
+  for(let row=0;row<12;row++){const z=4-row*3.1,pts=[];for(let j=0;j<=32;j++){const x=-8+j*.5;pts.push([x,3.4+Math.sin(j*.29+row*.4)*.18+Math.sin(j*.83)*.07,z])}tube(root,pts,.09+(row%3)*.025,wet,72)}
+  for(const side of [-1,1])for(let i=0;i<13;i++){const z=3-i*2.5,x=side*(4.6+Math.sin(i*.43)*.2);add(root,new THREE.SphereGeometry(1,24,16),mat(0xe8dfd0,.2,skinTex),x,-1.1,z,.43,.62,.38);add(root,new THREE.SphereGeometry(1,20,12),skin,x,-1.65,z,.52,.22,.45)}
+  for(let i=0;i<90;i++){const x=(rng(i)-.5)*14,z=-3-rng(i+100)*27,y=-1.8+rng(i+200)*.35;add(root,new THREE.SphereGeometry(.025+rng(i+300)*.04,7,5),wet,x,y,z)}
  }else if(stage===1||stage===2||stage===3){
-  // Intracellular organelles: double nuclear envelope with pores, rough ER, Golgi stacks,
-  // mitochondria with densely folded cristae, and suspended ribosome granules.
-  const nucleus=mat(0x344d9a,.3),pore=mat(0xb8c9ef,.34),er=mat(0x70a9bb,.42),mito=mat(0xc27c42,.35),crista=mat(0xf2bb78,.3),rna=mat(0x9acb8e,.52);
-  add(root,new THREE.SphereGeometry(1.52,36,28),nucleus,0,.15,-5,1.22,.9,1.05);
-  add(root,new THREE.SphereGeometry(1.42,32,24),mat(0x5268b2,.25,0,.35),0,.15,-5,1.22,.9,1.05);
-  for(let i=0;i<42;i++){
-   const y=1-2*(i+.5)/42,rr=Math.sqrt(1-y*y),a=i*2.399963;
-   const x=Math.cos(a)*rr*1.85,z=-5+Math.sin(a)*rr*1.58;
-   const ring=add(root,new THREE.TorusGeometry(.085,.025,6,12),pore,x,.15+y*1.35,z);ring.rotation.y=a;
-  }
-  for(let side of [-1,1])for(let k=0;k<5;k++){
-   const pts=[];for(let j=0;j<26;j++){const t=j/25;pts.push([side*(2.2+k*.22+Math.sin(t*13+k)*.26),-.9+k*.38+Math.sin(t*18+k)*.16,-16+t*23])}
-   curve(root,pts,.055,er,54);
-   for(let j=2;j<25;j+=3){const p=pts[j];add(root,new THREE.SphereGeometry(.055,7,6),rna,p[0],p[1]+.06,p[2])}
-  }
-  for(let i=0;i<7;i++){
-   const x=(i-3)*.7,y=-1.2+(i%3)*.24,z=-8+(i%2)*.3;
-   const body=add(root,new THREE.SphereGeometry(.42,20,14),mito,x,y,z,1.7,.62,.72);
-   for(let k=0;k<7;k++){const zz=z-.36+k*.12;curve(root,[[x-.52,y,zz],[x-.25,y+.22,zz+.08],[x,y-.18,zz-.06],[x+.5,y,zz]],.035,crista,18)}
-  }
-  for(let i=0;i<140;i++){const x=(rng(i+700)-.5)*12,y=(rng(i+800)-.5)*5,z=-3-rng(i+900)*22;add(root,new THREE.SphereGeometry(.035+rng(i+1000)*.025,6,5),rna,x,y,z)}
- }
- if(stage===3){
-  // Extra close-up mitochondrial matrix folds and membrane tubules in the resource chamber.
-  const gold=mat(0xf0bd73,.32),outer=mat(0x7a9e55,.42);
-  for(let i=0;i<10;i++){const x=(i%2?1:-1)*(3.8+(i%4)*1.25),y=(i%3-1)*1.5,z=-5-Math.floor(i/2)*5.2;
-   add(root,new THREE.SphereGeometry(.9,24,16),outer,x,y,z,1.45,.62,.68);
-   for(let k=0;k<8;k++)curve(root,[[x-.8,y-.1,z-.42+k*.12],[x-.35,y+.28,z-.3+k*.12],[x+.1,y-.25,z-.18+k*.12],[x+.75,y+.05,z-.1+k*.12]],.04,gold,18);
+  // New cytoplasm chamber: suspended extracellular matrix, membrane sheets and organelles.
+  const wall=add(root,new THREE.SphereGeometry(1,48,32),mat(0x285a62,.4,cellTex,{transparent:true,opacity:.18,side:THREE.BackSide}),0,0,-12,18,10,32);
+  for(let i=0;i<28;i++){const pts=[];for(let j=0;j<18;j++){const t=j/17;pts.push([(rng(i*30+j)-.5)*24,(rng(i*30+j+700)-.5)*11,-2-t*34])}tube(root,pts,.025+rng(i+300)*.045,fiber,36)}
+  for(let i=0;i<18;i++){const x=(rng(i+400)-.5)*17,y=(rng(i+500)-.5)*7,z=-4-rng(i+600)*30;add(root,new THREE.SphereGeometry(.35+rng(i+700)*.6,28,18),mat(0x638f7d,.36,cellTex),x,y,z,1.5,.7,.9)}
+  if(stage===2){const nuc=add(root,new THREE.SphereGeometry(1,64,48),nucleusMat,0,.1,-5,5.8,4.4,7);add(root,new THREE.SphereGeometry(1,48,32),mat(0x7383c0,.3,matrixTex,{transparent:true,opacity:.22}),0,.1,-5,5.95,4.55,7.15);for(let i=0;i<80;i++){const a=i*2.399963,yy=Math.sin(a)*3.5,xx=Math.cos(a)*4.5,zz=-5+Math.sin(a*1.7)*5;tube(root,[[xx,yy,zz],[xx*1.03,yy+.18,zz+.3],[xx*.97,yy-.15,zz-.3]],.035,redLight,16)}}
+  if(stage===3){for(let i=0;i<14;i++){const x=(i%2?1:-1)*(3.4+(i%5)*1.25),y=(i%3-1)*1.6,z=-4-Math.floor(i/2)*4.6;const m=new THREE.Group();m.position.set(x,y,z);root.add(m);add(m,new THREE.SphereGeometry(1,40,28),mat(0xb47a48,.27,bloodTex),0,0,0,1.8,.72,.82);for(let k=0;k<12;k++){const zz=-.48+k*.08;tube(m,[[-1.2,.05,zz],[-.55,.35,zz+.08],[0,-.28,zz-.05],[.6,.28,zz+.04],[1.2,.02,zz]],.035,redLight,24)}}}
+ }else{
+  // New vascular lumen: layered endothelium and deformable biconcave erythrocytes.
+  const vessel=add(root,new THREE.CylinderGeometry(12.2,12.2,52,64,1,true),mat(0x8f3449,.3,skinTex,{side:THREE.BackSide}),0,0,-13);vessel.rotation.x=Math.PI/2;
+  for(let side of [-1,1])for(let k=0;k<5;k++){const pts=[];for(let j=0;j<=28;j++){const z=11-j*1.55,theta=j*.18+k*.35;pts.push([side*(11.6+Math.sin(theta)*.22),Math.sin(theta*1.3)*.55+(k-2)*.19,z])}tube(root,pts,.16,skin,64)}
+  for(let i=0;i<48;i++){const x=(rng(i+1200)-.5)*19,y=(rng(i+1300)-.5)*7,z=-2-rng(i+1400)*42,g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rng(i+1500)*.35,rng(i+1600)*6,rng(i+1700)*.35);root.add(g);
+   const profile=[];for(let j=0;j<=24;j++){const r=j/24;const h=.34*(1-r*r)-.16*Math.exp(-r*r/.12);profile.push(new THREE.Vector2(1.12*r,h))}
+   const disc=add(g,new THREE.LatheGeometry(profile,48),red);disc.rotation.x=Math.PI/2;
+   add(g,new THREE.TorusGeometry(.82,.055,10,64),redLight,0,0,0,1,.35,.9);
+   for(let k=0;k<36;k++){const a=k/36*Math.PI*2;add(g,new THREE.SphereGeometry(.018,6,5),redLight,Math.cos(a)*.96,.05,Math.sin(a)*.78)}
   }
  }
- if(stage===4||stage===5){
-  // Bloodstream: realistic biconcave erythrocytes with central pallor, rim and membrane texture.
-  const red=mat(0xb7354b,.3),bright=mat(0xe36b78,.24),dark=mat(0x721d32,.4);
-  for(let i=0;i<24;i++){
-   const x=(rng(i+1200)-.5)*17,y=(rng(i+1300)-.5)*6,z=-3-rng(i+1400)*34;
-   const cell=new THREE.Group();cell.position.set(x,y,z);cell.rotation.set(rng(i+1500)*.3,rng(i+1600)*Math.PI,rng(i+1700)*.3);root.add(cell);
-   add(cell,new THREE.SphereGeometry(1,24,16),red,0,0,0,1.05,.24,.88);
-   add(cell,new THREE.SphereGeometry(.64,20,12),dark,0,.11,0,.82,.09,.7);
-   add(cell,new THREE.TorusGeometry(.72,.13,8,36),bright,0,.08,0,1.05,.36,.9);
-   for(let k=0;k<28;k++){const a=k/28*Math.PI*2;add(cell,new THREE.SphereGeometry(.025,5,4),bright,Math.cos(a)*.91,.12,Math.sin(a)*.76)}
-  }
- }
- // Detail layer is toggled independently; gameplay collision and targets are untouched.
+ // Rebuild playable red blood cell with a new biconcave, high-resolution model.
+ if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.visible=false});const discGroup=new THREE.Group();rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9)}
  root.visible=graphicsMode==="insane";
 }
 function applyStageEnvironment(){
@@ -297,7 +270,7 @@ function applyStageEnvironment(){
  ];
  const p=palettes[stage];stageBackground=p.bg;stageFog=p.fog;scene.background.setHex(graphicsMode==="low"?0x07111c:p.bg);if(graphicsMode==="low")scene.fog=null;else scene.fog=new THREE.FogExp2(p.fog,.026);const envStart=scene.children.length;
  const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
- if(floor)floor.material.color.setHex(p.floor);
+ if(floor){floor.material.color.setHex(p.floor);floor.visible=graphicsMode!=="insane";}
  scene.children.filter(o=>o.isLight&&o.type==="DirectionalLight").forEach(o=>o.color.setHex(p.light));
  const rng=(n)=>{const x=Math.sin((stage+3)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
  const phong=(color,emissive=color,opacity=1)=>new THREE.MeshPhongMaterial({color,emissive,emissiveIntensity:.12,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:opacity===1});
