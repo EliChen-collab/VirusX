@@ -222,7 +222,7 @@ function boot(){
  const purple=new THREE.PointLight(0x9b55ff,36,35);purple.position.set(4,5,-4);scene.add(purple);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x102b3a,roughness:.9,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
  for(let i=0;i<24;i++){const g=new THREE.SphereGeometry(.08+Math.random()*.17,6,5),m=new THREE.MeshStandardMaterial({color:[0x1b6375,0x3b2c77,0x176b65][i%3],emissive:0x071b31,roughness:.65});const p=new THREE.Mesh(g,m);p.userData.backgroundDecoration=true;p.position.set((Math.random()-.5)*42,Math.random()*12-1,(Math.random()-.5)*55);scene.add(p)}
- makePlayer();baseObjects=new Set(scene.children);createNavigationGuide();buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();updateGraphicsUI();updateCameraUI();
+ makePlayer();createNavigationGuide();baseObjects=new Set(scene.children);buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();updateGraphicsUI();updateCameraUI();
  }catch(e){console.error(e);msg("Could not start the 3D scene on this device.");}
 }
 function makeVirus(){
@@ -744,7 +744,8 @@ function currentObjectiveTargets(){
   else if(stage===2){if(missionStep===0)add(missionMarkers[0]);else add(targets[targets.length-1])}
   else if(stage===3)orbs.forEach(add);
   else if(stage===4){if(missionStep===0)add(missionMarkers[0]);else add(targets[0])}
-  else if(stage===5||stage===6)targets.forEach(add);
+  else if(stage===5)targets.forEach(add);
+  else if(stage===6)add(targets[missionStep]||targets[0]);
  }
  return desired;
 }
