@@ -211,7 +211,7 @@ function createInsaneDetails(){
   if(detail!==2)continue;
   const radius=first.geometry.parameters.radius||2.3;
   target.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});
-  const model=new THREE.Group();target.add(model);
+  const model=new THREE.Group();model.userData.insaneOnly=true;target.add(model);
   // Insane-only objective aura: visible through the detailed cell shell from any viewing angle.
   const objectiveGlow=new THREE.Group();objectiveGlow.name="Insane objective visibility glow";objectiveGlow.userData.insaneOnly=true;target.add(objectiveGlow);
   const glowSphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.72,40,28),new THREE.MeshBasicMaterial({color:0x48ffe0,transparent:true,opacity:.17,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,side:THREE.BackSide}));glowSphere.renderOrder=30;objectiveGlow.add(glowSphere);
@@ -262,7 +262,7 @@ function createInsaneDetails(){
   }
  }
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
- if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9)}
+ if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9)}
  root.visible=graphicsMode==="insane";
 }
 function applyStageEnvironment(){
