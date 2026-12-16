@@ -815,16 +815,35 @@ function buildStage(){
   for(let i=0;i<5;i++){const signal=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xff765f,transparent:true,opacity:.68}));signal.position.set((i-2)*3.1,1.8,-7-(i%2)*8);signal.userData.float=true;scene.add(signal);floatObjects.push(signal)}
  // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
- if(stage===6){
-  /* final battle arena is built after the stage is constructed */
+ if(stage===6){/* final battle arena is created below */}
+ }
+ const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));
+ const hunterCount=campaignSide==="immune"||stage===6?0:(difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount);
+ for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1,spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
+ if(stage===6)buildFinalBattle();
+ applyGraphicsMode();updateHUD();msg((campaignSide==="immune"?"Immune mission ":"Chapter ")+(stage+1)+": "+activeChapters()[stage].name);scheduleInsaneDetails(stageBuildToken);
+}
+function interactImmuneCampaign(p){
+ const near=(obj,r=3.8)=>obj&&p.distanceTo(obj.position)<r;
+ if(stage===0||stage===1||stage===3||stage===4){
+  const target=missionMarkers[missionStep];
+  if(near(target,4.2)){
+   missionStep++;
+   const messages=[
+    ["Danger signal detected. Chemokines recruit immune cells toward infected tissue.","Macrophage reached. It can engulf microbes and coordinate local defense."],
+    ["Pattern-recognition receptor engaged. Innate sensors detect broad microbial signatures.","Viral RNA signal detected. Interferon pathways can help neighboring cells resist infection."],
+    [],["Antigen processed and displayed on MHC class II.","Helper T cell activated with antigen recognition and co-stimulation."],
+    ["B cell recognizes its matching antigen and receives helper-T-cell signals.","Plasma cell reached. Antibodies are now being secreted against the viral antigen."],
+    [],[]
+   ];
+   const message=messages[stage]?.[missionStep-1]||"Immune checkpoint complete.";
+   if(missionStep>=missionMarkers.length){msg(message);nextStage()}else{msg(message);updateHUD()}
+   return;
   }
  }
  if(stage===2||stage===5){
   const target=targets.find(o=>near(o,3.8));
-  if(target){scene.remove(target);targets=targets.filter(o=>o!==target);energy++;missionStep=energy;
-   msg(stage===2?"Particle engulfed. The phagosome can fuse with a lysosome for enzymatic digestion.":"Infected cell cleared. Cytotoxic T cells can trigger apoptosis using perforin and granzymes.");
-   if(energy>=3)nextStage();else updateHUD();return;
-  }
+  if(target){scene.remove(target);targets=targets.filter(o=>o!==target);energy++;missionStep=energy;msg(stage===2?"Particle engulfed. The phagosome can fuse with a lysosome for enzymatic digestion.":"Infected cell cleared. Cytotoxic T cells can trigger apoptosis using perforin and granzymes.");if(energy>=3)nextStage();else updateHUD();return}
  }
  msg("Move closer to the highlighted immune-system target.");
 }
