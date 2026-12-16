@@ -1,5 +1,6 @@
 name: Deploy Virus X to GitHub Pages
 # Each push creates a fresh Pages artifact; do not retry only the deploy job after an artifact upload.
+# A fresh workflow run avoids duplicate github-pages artifacts from prior attempts.
 on:
   push:
     branches: [main]
