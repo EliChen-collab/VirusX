@@ -13,7 +13,7 @@ const chapters=[
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
 ];
-let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
+let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 const saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
@@ -82,7 +82,7 @@ function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
  if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,insane?.034:.026)}
  for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=!low;
- if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low;if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
+ if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low;if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
  if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
  updateGraphicsUI();
 }
@@ -183,7 +183,109 @@ function makeAntibody(pos){
  const fc=new THREE.Mesh(new THREE.SphereGeometry(.12,7,5),new THREE.MeshPhongMaterial({color:0x8cb4c7,emissive:0x183d50}));fc.position.y=-.79;g.add(fc);
  g.position.copy(pos);scene.add(g);return g;
 }
-function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null}
+function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null}
+function createInsaneDetails(){
+ const root=new THREE.Group();root.name="Insane biological detail layer";root.userData.insaneDetail=true;scene.add(root);insaneDetailRoot=root;
+ const mat=(color,roughness=.72,metalness=0,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness,metalness,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:opacity===1});
+ const add=(parent,geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o};
+ const curve=(parent,pts,r,m,segments=48)=>{const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const o=new THREE.Mesh(new THREE.TubeGeometry(path,segments,r,7,false),m);parent.add(o);return o};
+ const rng=(n)=>{const x=Math.sin((stage+17)*91.7+n*43.13)*43758.5453;return x-Math.floor(x)};
+ // Photoreal-inspired surface relief on every cell: membrane folds, receptor proteins and ribosome granules.
+ for(const cell of targets){
+  if(!cell||!cell.isGroup||cell===rbc)continue;
+  const detail=new THREE.Group();cell.add(detail);
+  const membrane=mat(0x9ce4d7,.28,0,.9),protein=mat(0xd7f1e8,.38),ribosome=mat(0x6b83a8,.52),lipid=mat(0xf1b6cb,.24,0,.88);
+  const count=stage===5?72:52;
+  for(let i=0;i<count;i++){
+   const y=1-2*(i+.5)/count,rr=Math.sqrt(1-y*y),a=i*2.39996323;
+   const d=new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr);
+   const p=d.clone().multiplyScalar(2.22);
+   const stalk=add(detail,new THREE.CylinderGeometry(.025,.045,.22,7),protein,p.x,p.y,p.z);
+   stalk.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
+   const head=add(detail,new THREE.SphereGeometry(.065,9,7),membrane,p.x+d.x*.12,p.y+d.y*.12,p.z+d.z*.12,.9,1.2,.9);
+   const bead=add(detail,new THREE.SphereGeometry(.035,7,6),ribosome,p.x+d.x*.19,p.y+d.y*.19,p.z+d.z*.19);
+   bead.userData.insaneSurface=true;
+  }
+  for(let i=0;i<34;i++){
+   const a=rng(i+10)*Math.PI*2,rr=1.1+rng(i+50)*.9;
+   add(detail,new THREE.SphereGeometry(.045+rng(i+80)*.035,7,6),ribosome,Math.cos(a)*rr,Math.sin(a*1.7)*.75,Math.sin(a)*rr);
+  }
+  // Membrane lipid bilayer rim, visible as two softly reflective concentric layers.
+  for(let i=0;i<2;i++){const ring=add(detail,new THREE.TorusGeometry(2.18-i*.07,.035,7,72),lipid,0,0,0,1,1,1);ring.rotation.x=Math.PI/2}
+  detail.visible=true;
+ }
+ if(stage===0){
+  const flesh=mat(0xb85d78,.46),wet=mat(0xe7a0b1,.2,0,.58),enamel=mat(0xf1e8d8,.18),gum=mat(0x9d405e,.42);
+  // Layered palate and throat: asymmetric rugae, glandular bumps and saliva filaments.
+  for(let row=0;row<7;row++){
+   const z=1-row*3.15,pts=[];
+   for(let j=0;j<=24;j++){const x=-8+j*(16/24);pts.push([x,2.65+Math.sin(j*.48+row*.7)*.34+Math.sin(j*1.23)*.11,z+Math.sin(j*.3+row)*.14])}
+   curve(root,pts,.17+row%2*.035,flesh,60);
+   for(let j=0;j<18;j++){const x=-7.6+j*.9;add(root,new THREE.SphereGeometry(.13,8,6),wet,x,2.7+Math.sin(j*.48+row*.7)*.34,z+Math.sin(j*.3+row)*.14,.8,1,.85)}
+  }
+  for(let side of [-1,1]){
+   for(let i=0;i<9;i++){
+    const z=2-i*2.05,x=side*(4.5+Math.sin(i*.65)*.28);
+    const tooth=add(root,new THREE.ConeGeometry(.36,.95,16,4),enamel,x,-1.42,z,1,1,1);tooth.rotation.z=side*.13;
+    add(root,new THREE.SphereGeometry(.43,14,9),gum,x,-1.88,z,.95,.45,1.05);
+   }
+   for(let i=0;i<12;i++){
+    const x=side*(.7+i*.22),z=-1-i*1.1;
+    curve(root,[[x,-.1,z],[x+side*.18,.18,z-.35],[x+side*.08,.22,z-.8]],.018,wet,14);
+   }
+  }
+  // Soft-tissue papillae and vascular capillary threads.
+  for(let i=0;i<80;i++){
+   const x=(rng(i+300)-.5)*15,z=-2-rng(i+400)*28,y=-1.2+rng(i+500)*4;
+   add(root,new THREE.SphereGeometry(.045+rng(i+600)*.06,7,5),i%3?flesh:wet,x,y,z,1.4,.7,1.1);
+  }
+  for(let side of [-1,1])for(let i=0;i<6;i++)curve(root,[[side*5,-1,-i*4],[side*5.8,-.1,-i*4-1],[side*5.4,1,-i*4-3]],.035,mat(0x7e334c,.5),24);
+ }else if(stage===1||stage===2||stage===3){
+  // Intracellular organelles: double nuclear envelope with pores, rough ER, Golgi stacks,
+  // mitochondria with densely folded cristae, and suspended ribosome granules.
+  const nucleus=mat(0x344d9a,.3),pore=mat(0xb8c9ef,.34),er=mat(0x70a9bb,.42),mito=mat(0xc27c42,.35),crista=mat(0xf2bb78,.3),rna=mat(0x9acb8e,.52);
+  add(root,new THREE.SphereGeometry(1.52,36,28),nucleus,0,.15,-5,1.22,.9,1.05);
+  add(root,new THREE.SphereGeometry(1.42,32,24),mat(0x5268b2,.25,0,.35),0,.15,-5,1.22,.9,1.05);
+  for(let i=0;i<42;i++){
+   const y=1-2*(i+.5)/42,rr=Math.sqrt(1-y*y),a=i*2.399963;
+   const x=Math.cos(a)*rr*1.85,z=-5+Math.sin(a)*rr*1.58;
+   const ring=add(root,new THREE.TorusGeometry(.085,.025,6,12),pore,x,.15+y*1.35,z);ring.rotation.y=a;
+  }
+  for(let side of [-1,1])for(let k=0;k<5;k++){
+   const pts=[];for(let j=0;j<26;j++){const t=j/25;pts.push([side*(2.2+k*.22+Math.sin(t*13+k)*.26),-.9+k*.38+Math.sin(t*18+k)*.16,-16+t*23])}
+   curve(root,pts,.055,er,54);
+   for(let j=2;j<25;j+=3){const p=pts[j];add(root,new THREE.SphereGeometry(.055,7,6),rna,p[0],p[1]+.06,p[2])}
+  }
+  for(let i=0;i<7;i++){
+   const x=(i-3)*.7,y=-1.2+(i%3)*.24,z=-8+(i%2)*.3;
+   const body=add(root,new THREE.SphereGeometry(.42,20,14),mito,x,y,z,1.7,.62,.72);
+   for(let k=0;k<7;k++){const zz=z-.36+k*.12;curve(root,[[x-.52,y,zz],[x-.25,y+.22,zz+.08],[x,y-.18,zz-.06],[x+.5,y,zz]],.035,crista,18)}
+  }
+  for(let i=0;i<140;i++){const x=(rng(i+700)-.5)*12,y=(rng(i+800)-.5)*5,z=-3-rng(i+900)*22;add(root,new THREE.SphereGeometry(.035+rng(i+1000)*.025,6,5),rna,x,y,z)}
+ }
+ if(stage===3){
+  // Extra close-up mitochondrial matrix folds and membrane tubules in the resource chamber.
+  const gold=mat(0xf0bd73,.32),outer=mat(0x7a9e55,.42);
+  for(let i=0;i<10;i++){const x=(i%2?1:-1)*(3.8+(i%4)*1.25),y=(i%3-1)*1.5,z=-5-Math.floor(i/2)*5.2;
+   add(root,new THREE.SphereGeometry(.9,24,16),outer,x,y,z,1.45,.62,.68);
+   for(let k=0;k<8;k++)curve(root,[[x-.8,y-.1,z-.42+k*.12],[x-.35,y+.28,z-.3+k*.12],[x+.1,y-.25,z-.18+k*.12],[x+.75,y+.05,z-.1+k*.12]],.04,gold,18);
+  }
+ }
+ if(stage===4||stage===5){
+  // Bloodstream: realistic biconcave erythrocytes with central pallor, rim and membrane texture.
+  const red=mat(0xb7354b,.3),bright=mat(0xe36b78,.24),dark=mat(0x721d32,.4);
+  for(let i=0;i<24;i++){
+   const x=(rng(i+1200)-.5)*17,y=(rng(i+1300)-.5)*6,z=-3-rng(i+1400)*34;
+   const cell=new THREE.Group();cell.position.set(x,y,z);cell.rotation.set(rng(i+1500)*.3,rng(i+1600)*Math.PI,rng(i+1700)*.3);root.add(cell);
+   add(cell,new THREE.SphereGeometry(1,24,16),red,0,0,0,1.05,.24,.88);
+   add(cell,new THREE.SphereGeometry(.64,20,12),dark,0,.11,0,.82,.09,.7);
+   add(cell,new THREE.TorusGeometry(.72,.13,8,36),bright,0,.08,0,1.05,.36,.9);
+   for(let k=0;k<28;k++){const a=k/28*Math.PI*2;add(cell,new THREE.SphereGeometry(.025,5,4),bright,Math.cos(a)*.91,.12,Math.sin(a)*.76)}
+  }
+ }
+ // Detail layer is toggled independently; gameplay collision and targets are untouched.
+ root.visible=graphicsMode==="insane";
+}
 function applyStageEnvironment(){
  const palettes=[
   {bg:0x2a101e,fog:0x4b1e35,floor:0x57283a,light:0xffb1a1,accent:0xff6f91},
@@ -333,7 +435,7 @@ function applyStageEnvironment(){
   const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
   tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
  }
- environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
+ environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode!=="low";
 }
 function buildStage(){
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
@@ -346,7 +448,7 @@ function buildStage(){
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
  const hunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeAntibody(new THREE.Vector3(spawnX,1,spawnZ)))}
- applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
+ createInsaneDetails();applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
 function interact(){
