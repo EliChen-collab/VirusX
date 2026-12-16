@@ -381,7 +381,7 @@ function move(dt){
    const inv=1/Math.sqrt(d2),speed=(stage===5?4:4.3)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
   }else if(d2>=441){a.position.x+=Math.sin(patrolPhase+i*2)*dt*.85}
   a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);
-  if(d2<4.2025){stability-=dt*42;if(stability<=0)caught=true}
+  if(d2<4.2025){stability-=dt*34;if(stability<=0)caught=true}
  }
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
