@@ -181,16 +181,77 @@ function applyStageEnvironment(){
  const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
  if(floor)floor.material.color.setHex(p.floor);
  scene.children.filter(o=>o.isLight&&o.type==="DirectionalLight").forEach(o=>o.color.setHex(p.light));
- // Sparse silhouettes and drifting vesicles create a distinct sense of place without expensive textures.
  const rng=(n)=>{const x=Math.sin((stage+3)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
- for(let i=0;i<15;i++){
-  const x=(rng(i+1)-.5)*42,z=-3-rng(i+29)*38,y=-1+rng(i+53)*8;
-  const geo=stage===4?new THREE.SphereGeometry(.32+rng(i+71)*.18,7,5):new THREE.IcosahedronGeometry(.55+rng(i+71)*.55,1);
-  const mat=new THREE.MeshPhongMaterial({color:p.accent,emissive:p.accent,emissiveIntensity:.08,transparent:true,opacity:.12,wireframe:stage===2});
-  const prop=new THREE.Mesh(geo,mat);prop.position.set(x,y,z);scene.add(prop);
+ const phong=(color,emissive=color,opacity=1)=>new THREE.MeshPhongMaterial({color,emissive,emissiveIntensity:.12,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:opacity===1});
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);scene.add(m);return m};
+ // Low-poly environmental dressing: all scenery is visual-only and uses no real-time shadows.
+ const soft=phong(p.accent,p.accent,.13),deep=phong(p.floor,p.accent,.32),glow=new THREE.MeshBasicMaterial({color:p.light,transparent:true,opacity:.18});
+ for(let i=0;i<12;i++){
+  const x=(rng(i+1)-.5)*38,z=-4-rng(i+29)*38,y=-1+rng(i+53)*8;
+  const geo=stage===4?new THREE.SphereGeometry(.42+rng(i+71)*.2,7,5):new THREE.IcosahedronGeometry(.7+rng(i+71)*.6,1);
+  add(geo,soft,x,y,z,0,0,0,1.2,.8,1);
+ }
+ if(stage===0){
+  // Mouth and throat: fleshy palate, curved tissue folds and tooth-like enamel forms.
+  add(new THREE.SphereGeometry(1,12,8),phong(0x9e4567,0x4b142d,.55),0,5,-7,0,0,0,7,.65,13);
+  for(let i=0;i<7;i++){
+   const z=-2-i*4;
+   const fold=add(new THREE.TorusGeometry(5.8,.22,5,24),phong(0xc66b85,0x64243e,.48),0,0,z,Math.PI/2,0,0,1,.72,1);
+   fold.scale.set(1,.72,1);
+   for(const side of [-1,1])add(new THREE.ConeGeometry(.48,1.35,6),phong(0xe9c6b8,0x6a3b46,.9),side*4.4,-1.7,z,Math.PI,0,side*.12);
+  }
+ }else if(stage===1){
+  // Cell membrane chamber: layered translucent membrane sheets and receptor stalks.
+  for(const side of [-1,1]){
+   add(new THREE.SphereGeometry(1,12,8),deep,side*10,0,-9,0,0,side*.12,2.1,5.5,18);
+   for(let i=0;i<9;i++){
+    const z=7-i*3.8;
+    add(new THREE.CylinderGeometry(.12,.2,1.4,5),soft,side*(8.2+rng(i+side*17)*.5),.2,z,0,0,side*.35);
+    add(new THREE.SphereGeometry(.34,6,5),glow,side*8.2,1,z);
+   }
+  }
+  for(let i=0;i<5;i++)add(new THREE.TorusGeometry(7.2,.12,5,28),soft,0,0,-18+i*5,Math.PI/2,0,0,1,.78,1);
+ }else if(stage===2){
+  // Nucleus / DNA vault: oversized nuclear envelope and luminous chromatin ribbons.
+  add(new THREE.SphereGeometry(1,16,10),phong(0x333b9c,0x3e42db,.16),0,0,-7,0,0,0,10,6,10);
+  for(let strand=0;strand<3;strand++){
+   const pts=[];for(let j=0;j<28;j++){const t=j/27;pts.push(new THREE.Vector3(Math.sin(t*12+strand*2.1)*(4.5+strand*.55),Math.cos(t*12+strand*2.1)*2.8,-22+t*30))}
+   const curve=new THREE.CatmullRomCurve3(pts);
+   add(new THREE.TubeGeometry(curve,44,.075,4,false),new THREE.MeshBasicMaterial({color:strand%2?0x65cfff:0xc17aff,transparent:true,opacity:.55}),0,0,0);
+  }
+  for(let i=0;i<8;i++)add(new THREE.SphereGeometry(.55,7,5),phong(0x6669b9,0x4d51d8,.38),(rng(i+8)-.5)*15,(rng(i+28)-.5)*7,-20+rng(i+48)*30);
+ }else if(stage===3){
+  // Resource chamber: giant mitochondria with cristae, vacuoles and soft bioluminescence.
+  for(let i=0;i<6;i++){
+   const side=i%2?1:-1,z=-5-Math.floor(i/2)*10,y=(i%3-1)*2.1;
+   add(new THREE.SphereGeometry(1,12,8),phong(0x668c48,0x294c26,.48),side*(7.5+rng(i+3)*1.2),y,z,.0,0,0,2.5,1.25,1.15);
+   for(let k=0;k<4;k++)add(new THREE.TorusGeometry(.65+k*.13,.045,4,12),phong(0xb4dc79,0x527d38,.65),side*(7.5+rng(i+3)*1.2),y+(k-1.5)*.25,z,0,Math.PI/2,k*.4,.8,1,.8);
+  }
+  for(let i=0;i<10;i++)add(new THREE.SphereGeometry(.55+rng(i+40)*.65,7,5),phong(0xa5d77b,0x456c38,.2), (rng(i+70)-.5)*22,(rng(i+90)-.5)*8,-3-rng(i+110)*30);
+ }else if(stage===4){
+  // Bloodstream: vessel wall rings and drifting biconcave red blood cells.
+  for(let i=0;i<10;i++)add(new THREE.TorusGeometry(10.8,.48,6,24),phong(0x9b3c52,0x4d1728,.34),0,0,8-i*5,Math.PI/2,0,0,1,.82,1);
+  for(let i=0;i<9;i++){
+   const x=(rng(i+2)-.5)*15,y=(rng(i+22)-.5)*6,z=-2-rng(i+42)*34;
+   const cell=add(new THREE.SphereGeometry(1,12,8),phong(0xc63e55,0x5e172b,.62),x,y,z,0,0,rng(i+62)*Math.PI,1.35,.3,1.05);
+   add(new THREE.TorusGeometry(.83,.09,5,16),phong(0xf07882,0x72283a,.65),x,y+.08,z,0,0,0,1.15,.3,.9);
+  }
+ }else if(stage===5){
+  // Outbreak tissue battlefield: vessel branches, layered cell clusters and immune signal nodes.
+  for(let side of [-1,1]){
+   for(let i=0;i<5;i++){
+    const z=-4-i*7,y=(i%2?1.8:-1.8);
+    add(new THREE.SphereGeometry(1,10,7),phong(0x276e83,0x164052,.42),side*(8.5+rng(i+side*20)),y,z,0,0,0,2.5,2,2.2);
+    add(new THREE.TorusGeometry(2.1,.16,5,16),glow,side*8.5,y,z,Math.PI/2,0,0,1,.8,1);
+   }
+  }
+  for(let i=0;i<12;i++){
+   const x=(rng(i+130)-.5)*26,y=(rng(i+150)-.5)*7,z=-4-rng(i+170)*32;
+   add(new THREE.OctahedronGeometry(.35,0),glow,x,y,z,rng(i+190)*3,rng(i+210)*3,0);
+  }
  }
  if(stage===0||stage===4||stage===5){
-  const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.055,side:THREE.DoubleSide,depthWrite:false}));
+  const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
   tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
  }
 }
