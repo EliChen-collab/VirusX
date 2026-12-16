@@ -524,10 +524,35 @@ function applyStageEnvironment(){
   {bg:0x071b2a,fog:0x12384c,floor:0x0d2b3b,light:0x78d9ed,accent:0x45c7e8},
   {bg:0x101a2a,fog:0x253b55,floor:0x1a2b40,light:0x9ad8ff,accent:0x7eabff}
  ];
- const p=palettes[stage];stageBackground=p.bg;stageFog=p.fog;scene.background.setHex(p.bg);scene.fog=new THREE.FogExp2(p.fog,graphicsMode==="low"?.052:.026);const envStart=scene.children.length;
+ const immunePalettes=[
+  {bg:0x062a2b,fog:0x0d5550,floor:0x123c37,light:0x9fffe0,accent:0x43d6b1},
+  {bg:0x082d36,fog:0x14596a,floor:0x123c49,light:0x9cefff,accent:0x58dce8},
+  {bg:0x102b2b,fog:0x1a6254,floor:0x17463b,light:0xb5ffd2,accent:0x6ce7a5},
+  {bg:0x102b38,fog:0x1b6170,floor:0x174450,light:0x9eeaff,accent:0x5bd8d2},
+  {bg:0x17302d,fog:0x356b4f,floor:0x204a39,light:0xc1ffb2,accent:0x8de77a},
+  {bg:0x102a36,fog:0x205b6d,floor:0x174451,light:0x9be9ff,accent:0x61cde8},
+  {bg:0x102e2b,fog:0x27634f,floor:0x1c493a,light:0xc4ffd1,accent:0x82e9a6}
+ ];
+ const p=campaignSide==="immune"?immunePalettes[stage]:palettes[stage];stageBackground=p.bg;stageFog=p.fog;scene.background.setHex(p.bg);scene.fog=new THREE.FogExp2(p.fog,graphicsMode==="low"?.052:.026);const envStart=scene.children.length;
  const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
  if(floor){floor.material.color.setHex(p.floor);floor.visible=graphicsMode!=="insane";}
  scene.children.filter(o=>o.isLight&&o.type==="DirectionalLight").forEach(o=>o.color.setHex(p.light));
+ if(campaignSide==="immune"){
+  if(graphicsMode!=="high"){environmentObjects=[];environmentBuiltStage=-1;return}
+  if(environmentBuiltStage===stage)return;
+  const soft=new THREE.MeshPhongMaterial({color:p.accent,emissive:p.accent,emissiveIntensity:.08,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
+  const deep=new THREE.MeshPhongMaterial({color:0x236b62,emissive:0x0b2928,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false});
+  for(let i=0;i<18;i++){
+   const side=i%2===0?-1:1,x=side*(8+(i%4)*1.8),z=-2-Math.floor(i/2)*4.5,y=(i%3-1)*2.2;
+   const tissue=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),i%3===0?soft:deep);
+   tissue.position.set(x,y,z);tissue.scale.set(2.4+(i%3)*.4,1.4+(i%2)*.5,3.2);scene.add(tissue);
+  }
+  for(let i=0;i<28;i++){
+   const particle=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%4)*.035,7,5),new THREE.MeshBasicMaterial({color:i%3===0?0xb5ffd8:0x62c9bc,transparent:true,opacity:.38,depthWrite:false}));
+   particle.position.set(Math.sin(i*2.4)*10,(i%7-3)*1.35,-2-i*1.25);scene.add(particle);
+  }
+  environmentObjects=scene.children.slice(envStart);renderChunks=makeRenderChunks(scene,environmentObjects);environmentObjects=renderChunks;environmentBuiltStage=stage;return;
+ }
  // The detailed stage dressing is only used in High Quality. Low and Insane
  // have their own lighter / replacement environments, so don't build hidden meshes.
  if(graphicsMode!=="high"){environmentObjects=[];environmentBuiltStage=-1;return}
@@ -690,11 +715,6 @@ function syncObjectiveOutlines(){
   if(!ring){const radius=obj.userData.objectiveRadius||1.15;ring=new THREE.Mesh(new THREE.TorusGeometry(radius*1.22,.055,8,48),new THREE.MeshBasicMaterial({color:campaignSide==="immune"?0x48f0c5:0xff334f,transparent:true,opacity:.98,depthTest:false,depthWrite:false}));ring.name="Objective outline";ring.rotation.x=Math.PI/2;ring.position.y=-(obj.userData.objectiveRingDrop||.75);ring.renderOrder=80;obj.add(ring);obj.userData.objectiveOutline=ring}
   ring.visible=active.has(obj);ring.material.color.setHex(campaignSide==="immune"?0x48f0c5:0xff334f);
  }
-}
-function addEarlyRoundGuide(target,radius){
- if(!target)return;
- const outline=new THREE.Mesh(new THREE.TorusGeometry(radius*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
- outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
 }
 function buildStage(){
  stageBuildToken++;missionStep=0;missionMarkers=[];
