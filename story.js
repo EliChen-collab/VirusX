@@ -386,6 +386,55 @@ function createInsaneDetails(){
    for(let k=0;k<36;k++){const a=k/36*Math.PI*2;add(g,new THREE.SphereGeometry(.018,6,5),redLight,Math.cos(a)*.96,.05,Math.sin(a)*.78)}
   }
  }
+ // Biological microarchitecture: real tissue is layered, fibrous and full of fluid-scale detail.
+ if(stage===0){
+  // Tongue papillae and saliva films give the oral cavity a living mucosal surface.
+  const papillaMat=mat(0xc77d8a,.28,skinTex,{clearcoat:.88});
+  for(let i=0;i<260;i++){
+   const u=(rng(i+2300)-.5)*7.6,z=-7-rng(i+2400)*13;
+   const edge=Math.sqrt(Math.max(.08,1-(u/4.3)*(u/4.3)));
+   const y=-2.12+edge*.18;
+   const h=.035+rng(i+2500)*.11;
+   const papilla=add(root,new THREE.ConeGeometry(.025+rng(i+2600)*.035,h,5),papillaMat,u,y,z);
+   papilla.rotation.z=(rng(i+2700)-.5)*.5;
+  }
+  for(let i=0;i<34;i++){
+   const x=(rng(i+2800)-.5)*10,y=-1.45+rng(i+2900)*.35,z=-4-rng(i+3000)*22;
+   const droplet=add(root,new THREE.SphereGeometry(.045+rng(i+3100)*.055,10,8),wet,x,y,z,1,1.4,1);
+   droplet.userData.insaneOnly=true;
+  }
+ }
+ if(stage===4||stage===5){
+  // Endothelial lining: flattened cells and nuclei follow the curved vessel wall.
+  const endo=mat(0x9c5965,.3,skinTex,{transparent:true,opacity:.86,side:THREE.DoubleSide,clearcoat:.9});
+  const endoNucleus=mat(0x51364e,.24,matrixTex,{clearcoat:.8});
+  for(let ring=0;ring<2;ring++)for(let i=0;i<26;i++){
+   const a=i/26*Math.PI*2+ring*.12,z=-2-(i%13)*3.05-ring*1.45,r=11.72;
+   const x=Math.cos(a)*r,y=Math.sin(a)*r;
+   const cell=add(root,new THREE.SphereGeometry(1,18,12),endo,x,y,z,.72,.2,1.28);
+   cell.rotation.z=a;cell.rotation.y=-a;
+   add(root,new THREE.SphereGeometry(.18,12,8),endoNucleus,x*.985,y*.985,z,.24,.11,.34);
+  }
+  // Plasma proteins and dissolved particles create scale and depth inside the lumen.
+  const positions=new Float32Array(720*3),colors=new Float32Array(720*3);
+  for(let i=0;i<720;i++){
+   const a=rng(i+3200)*Math.PI*2,r=Math.sqrt(rng(i+3300))*9.7;
+   positions[i*3]=Math.cos(a)*r;positions[i*3+1]=Math.sin(a)*r;positions[i*3+2]=-2-rng(i+3400)*39;
+   const warm=.55+rng(i+3500)*.4;colors[i*3]=warm;colors[i*3+1]=.62+rng(i+3600)*.28;colors[i*3+2]=.68+rng(i+3700)*.25;
+  }
+  const plasmaGeometry=new THREE.BufferGeometry();plasmaGeometry.setAttribute("position",new THREE.BufferAttribute(positions,3));plasmaGeometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+  const plasma=new THREE.Points(plasmaGeometry,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:.52,depthWrite:false,sizeAttenuation:true}));
+  plasma.name="Suspended plasma proteins";root.add(plasma);
+  // Delicate elastin/collagen strands beneath the endothelial surface.
+  for(let i=0;i<18;i++){
+   const a=i/18*Math.PI*2,pts=[];
+   for(let j=0;j<24;j++){const z=8-j*1.9,theta=a+Math.sin(j*.38+i)*.045;pts.push([Math.cos(theta)*12.08,Math.sin(theta)*12.08,z])}
+   tube(root,pts,.018+(i%3)*.006,fiber,52);
+  }
+ }
+ // Soft subsurface-style rim illumination separates translucent membranes from their interiors.
+ const rimA=new THREE.PointLight(stage===0?0xffa0a8:0x9bdde4,18,24);rimA.position.set(-9,7,-15);root.add(rimA);
+ const rimB=new THREE.PointLight(stage===4||stage===5?0xff7184:0x83baff,13,22);rimB.position.set(8,-5,-23);root.add(rimB);
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
  if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);if(stage===4&&targets.includes(rbc)){const outline=new THREE.Mesh(new THREE.TorusGeometry(3.75,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));outline.name='Objective red outline';outline.renderOrder=40;rbc.add(outline);const pointer=new THREE.Group();pointer.name='Objective red pointer';pointer.position.y=3.65;rbc.add(pointer);const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.55,8),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));pathway.name='Red target pathway';pathway.position.y=-1.845;pathway.renderOrder=40;pointer.add(pathway);const pm=new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false});const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),pm);stem.position.y=.34;pointer.add(stem);const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),pm);tip.position.y=.78;tip.rotation.z=Math.PI;pointer.add(tip)}}
  const insaneChunks=makeRenderChunks(root,root.children.slice());renderChunks=renderChunks.concat(insaneChunks);root.visible=graphicsMode==="insane";insaneBuiltStage=stage;
