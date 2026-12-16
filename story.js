@@ -14,7 +14,7 @@ const chapters=[
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
 ];
 let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
-const moveForward=new THREE.Vector3(),moveRight=new THREE.Vector3(),moveDir=new THREE.Vector3(),moveStep=new THREE.Vector3(),cameraForward=new THREE.Vector3(),cameraTarget=new THREE.Vector3();
+let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 const saveKey="virusX_story_progress_v1";
 const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
@@ -82,9 +82,9 @@ function updateHUD(){
 }
 function boot(){
  if(typeof window.THREE==="undefined"){msg("3D engine could not load. Check your internet connection and refresh.");return}
- THREE=window.THREE;started=true;
+ THREE=window.THREE;moveForward=new THREE.Vector3();moveRight=new THREE.Vector3();moveDir=new THREE.Vector3();moveStep=new THREE.Vector3();cameraForward=new THREE.Vector3();cameraTarget=new THREE.Vector3();started=true;
  try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1));renderer.info.autoReset=false;renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=false;
+ renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=false;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x07111c);scene.fog=new THREE.FogExp2(0x07111c,.026);
  camera=new THREE.PerspectiveCamera(62,1,.1,180);camera.position.set(0,7,13);
  clock=new THREE.Clock();
@@ -350,7 +350,7 @@ function move(dt){
  const lenSq=moveDir.lengthSq();
  if(lenSq>1)moveDir.multiplyScalar(1/Math.sqrt(lenSq));
  if(lenSq>0.0001){
-  const stepScale=dt*7.5/Math.sqrt(Math.max(1,lenSq));moveStep.copy(moveDir).multiplyScalar(dt*7.5);
+  moveStep.copy(moveDir).multiplyScalar(dt*7.5);
   const oldX=player.position.x,oldZ=player.position.z;let nx=oldX+moveStep.x,nz=oldZ+moveStep.z;
   const blocked=(x,z)=>{for(let j=0;j<obstacles.length;j++){const o=obstacles[j],dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz<(o.r+.48)*(o.r+.48))return true}return false};
   if(blocked(nx,nz)){if(!blocked(nx,oldZ))nz=oldZ;else if(!blocked(oldX,nz))nx=oldX;else{nx=oldX;nz=oldZ}}
@@ -382,7 +382,7 @@ function loop(){
  const now=performance.now();for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
- renderer.render(scene,camera);renderer.info.reset();frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
+ renderer.render(scene,camera);frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(320,canvas.clientWidth),h=Math.max(240,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener("resize",resize);
