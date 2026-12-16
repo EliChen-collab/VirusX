@@ -25,7 +25,16 @@ if(startButton){startButton.type="button";startButton.addEventListener("click",e
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
 function openDifficulty(){const dialog=$("storyDifficultyDialog");if(dialog&&typeof dialog.showModal==="function")dialog.showModal();else chooseDifficulty(difficulty)}
 function chooseDifficulty(value){if(!["easy","medium","hard"].includes(value))return;difficulty=value;try{localStorage.setItem(difficultyKey,difficulty)}catch(e){}const dialog=$("storyDifficultyDialog");if(dialog&&dialog.open)dialog.close();show()}
-document.querySelectorAll("[data-story-difficulty]").forEach(button=>button.addEventListener("click",()=>chooseDifficulty(button.dataset.storyDifficulty)));
+const difficultyDialog=$("storyDifficultyDialog");
+if(difficultyDialog){
+ difficultyDialog.addEventListener("click",event=>{
+  const option=event.target.closest("button[data-story-difficulty]");
+  if(!option)return;
+  event.preventDefault();
+  event.stopPropagation();
+  chooseDifficulty(option.getAttribute("data-story-difficulty"));
+ },true);
+}
 const difficultyCancel=$("storyDifficultyCancel");if(difficultyCancel)difficultyCancel.addEventListener("click",()=> $("storyDifficultyDialog").close());
 function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if((navigator.maxTouchPoints||0)>0||("ontouchstart" in window)){root.classList.add("story-touch-device");const stick=$("storyJoystick"),ring=stick?.querySelector(".story-joystick-ring"),knob=$("storyJoystickKnob");if(stick){Object.assign(stick.style,{display:"block",visibility:"visible",position:"absolute",zIndex:"999",pointerEvents:"auto",touchAction:"none"});if(ring)Object.assign(ring.style,{display:"grid",visibility:"visible",border:"2px solid rgba(140,232,255,.9)",borderRadius:"50%",background:"radial-gradient(circle,rgba(24,59,85,.9),rgba(11,28,45,.95))",placeItems:"center"});if(knob)Object.assign(knob.style,{display:"block",visibility:"visible",width:"54px",height:"54px",border:"2px solid #d4faff",borderRadius:"50%",background:"linear-gradient(145deg,#64dfff,#23618d)",pointerEvents:"none"});applyMobileLayout();}}if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
 window.startVirusXStory=openDifficulty;
