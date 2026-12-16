@@ -250,6 +250,69 @@ function applyStageEnvironment(){
    add(new THREE.OctahedronGeometry(.35,0),glow,x,y,z,rng(i+190)*3,rng(i+210)*3,0);
   }
  }
+ // Medium-detail biological surface pass: irregular tissue, extracellular fibers and layered membranes.
+ const tissue=(color,roughness=.82,opacity=1)=>new THREE.MeshStandardMaterial({color,roughness,metalness:0,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:opacity===1});
+ const fiber=(points,radius,material,segments=28)=>{const curve=new THREE.CatmullRomCurve3(points.map(v=>new THREE.Vector3(v[0],v[1],v[2])));return add(new THREE.TubeGeometry(curve,segments,radius,5,false),material,0,0,0)};
+ const organic=(x,y,z,sx,sy,sz,color,opacity=1)=>add(new THREE.SphereGeometry(1,12,9),tissue(color,.9,opacity),x,y,z,0,0,0,sx,sy,sz);
+ const collagen=tissue(stage===0?0x9f526a:stage===4?0x8d3549:0x397b8a,.94,.48);
+ const membrane=tissue(stage===0?0xb45b76:stage===4?0xa94359:0x347e83,.76,.3);
+ if(stage===0){
+  // Mucosal folds with uneven contours and fine connective-tissue strands.
+  for(let row=0;row<4;row++){
+   const z=-5-row*8,pts=[];
+   for(let j=0;j<=10;j++){const x=-9+j*1.8;pts.push([x,2.2+Math.sin(j*.8+row)*.42,z+Math.sin(j*.55)*.35])}
+   fiber(pts,.24,collagen,32);
+   for(let j=0;j<8;j++)organic(-7+j*2,2.15+Math.sin(j*.8+row)*.4,z-.1,.35,.22,.55,0xc4778d,.55);
+  }
+  for(let side of [-1,1])for(let i=0;i<5;i++)organic(side*(3.6+i*.24),-1.85,-3-i*6,.42,.7,.55,0xe7c9b8,.92);
+  fiber([[-5,-.9,2],[-3,-.55,-3],[0,-.72,-7],[3,-.5,-11],[5,-.8,-16]],.12,membrane,38);
+ }else if(stage===1){
+  // Lipid-bilayer-like sheets with uneven protein channels and extracellular fibers.
+  for(let side of [-1,1]){
+   for(let layer=0;layer<3;layer++){
+    const pts=[];for(let j=0;j<=12;j++){const z=9-j*3.1;pts.push([side*(9.2+Math.sin(j*.9+layer)*.48),-1.15+layer*.22+Math.sin(j*.7)*.22,z])}
+    fiber(pts,.18-layer*.025,membrane,36);
+   }
+   for(let i=0;i<12;i++){const z=8-i*2.6,y=-.7+Math.sin(i*1.4)*.8;organic(side*(8.8+Math.sin(i*.9)*.35),y,z,.2,.38,.22,0x71c6bb,.7)}
+  }
+  for(let i=0;i<9;i++){const z=7-i*3.5;fiber([[-7,2.2,z],[0,2.7+Math.sin(i)*.3,z-1],[7,2.1,z]],.07,collagen,24)}
+ }else if(stage===2){
+  // Nuclear lamina, chromatin bundles and a few nucleolar bodies.
+  organic(0,.1,-8,8.8,5.2,8.8,0x414caa,.11);
+  for(let i=0;i<7;i++){
+   const y=-2.6+i*.82,pts=[];
+   for(let j=0;j<=18;j++){const z=7-j*1.9,x=Math.sin(j*.72+i*1.13)*4.7+Math.cos(j*.31+i)*.7;pts.push([x,y+Math.sin(j*.8+i)*.38,z])}
+   fiber(pts,.045+(i%3)*.018,i%2?phong(0x7c8be8,0x303d9a,.7):phong(0xb47ce0,0x53368e,.68),42);
+  }
+  for(let i=0;i<6;i++)organic((rng(i+250)-.5)*10,(rng(i+270)-.5)*4,-12-rng(i+290)*18,.45,.35,.5,0x7777c6,.65);
+ }else if(stage===3){
+  // Mitochondrial outer membranes and folded inner membranes, with realistic cristae.
+  for(let i=0;i<5;i++){
+   const x=(i%2?1:-1)*(5.5+(i%3)*1.1),y=(i%3-1)*1.8,z=-7-Math.floor(i/2)*8;
+   organic(x,y,z,2.25,.82,.95,0x648d4c,.72);
+   for(let k=0;k<5;k++){const zz=z-.62+k*.3;fiber([[x-1.55,y+.05,zz],[x-.65,y+.42,zz+.18],[x+.1,y-.25,zz-.12],[x+1.45,y+.05,zz]],.065,phong(0xb5d77b,0x526d36,.9),20)}
+  }
+  for(let i=0;i<14;i++)organic((rng(i+310)-.5)*20,(rng(i+330)-.5)*5,-3-rng(i+350)*28,.3,.22,.3,0xb6d78c,.35);
+ }else if(stage===4){
+  // Vessel endothelium: continuous curved wall layers and red-cell membrane detail.
+  for(let side of [-1,1]){
+   const pts=[];for(let j=0;j<=16;j++){const z=10-j*2.7;pts.push([side*(10.3+Math.sin(j*.55)*.32),-1.1+Math.sin(j*.8)*.28,z])}
+   fiber(pts,.48,collagen,48);
+   const inner=[];for(let j=0;j<=16;j++){const z=10-j*2.7;inner.push([side*(9.85+Math.sin(j*.55)*.32),1.05+Math.sin(j*.8)*.24,z])}
+   fiber(inner,.3,membrane,48);
+  }
+  for(let i=0;i<7;i++){const x=(rng(i+370)-.5)*13,y=(rng(i+390)-.5)*4,z=-4-rng(i+410)*30;organic(x,y,z,1.05,.24,.72,0xd34a5b,.38)}
+ }else if(stage===5){
+  // Interconnected tissue matrix and branching capillary-like fibers around target cells.
+  for(let side of [-1,1]){
+   for(let i=0;i<5;i++){
+    const z=-4-i*7,y=(i%2?2.2:-2.2),x=side*(8.2+Math.sin(i)*.7);
+    organic(x,y,z,2.1,1.65,2.25,0x28677b,.4);
+    fiber([[side*5,y,z+2],[side*7,y+.8,z],[side*9,y-.4,z-2],[side*11,y,z-4]],.12,collagen,26);
+   }
+  }
+  for(let i=0;i<18;i++){const x=(rng(i+430)-.5)*22,y=(rng(i+450)-.5)*6,z=-3-rng(i+470)*34;organic(x,y,z,.18,.14,.2,0x62b4c2,.5)}
+ }
  if(stage===0||stage===4||stage===5){
   const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
   tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
