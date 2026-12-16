@@ -175,7 +175,7 @@ function updateHUD(){
  $("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;updateHealthHUD();$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=objective;$("storyHint").textContent=c.hint;
  $("storyProgress").style.width=((stage+missionStep/Math.max(1,plan.length))/chapters.length*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
  $("storyChapterCount").textContent=(stage+1)+" / "+chapters.length;
- const scienceTitle=$("storyScienceTitle"),scienceText=$("storyScienceText");if(scienceTitle)scienceTitle.textContent=brief[0];if(scienceText)scienceText.textContent=brief[1];
+ const scienceTitle=$("storyScienceTitle"),scienceText=$("storyScienceText");if(scienceTitle)scienceTitle.textContent=brief[0];if(scienceText)scienceText.textContent=brief[1];const brandSmall=root.querySelector(".story-brand small");if(brandSmall)brandSmall.textContent=campaignSide==="immune"?"IMMUNE SYSTEM CAMPAIGN":"VIRUS INVASION CAMPAIGN";
 }
 function boot(){
  if(typeof window.THREE==="undefined"){msg("3D engine could not load. Check your internet connection and refresh.");return}
