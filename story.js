@@ -15,6 +15,7 @@ const chapters=[
 ];
 let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
+let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1;
 const saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
 const difficultyKey="virusX_story_difficulty_v1";
@@ -114,7 +115,14 @@ function applyGraphicsMode(){
  if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
  updateGraphicsUI();
 }
-function setGraphicsMode(mode){if(!["low","high","insane"].includes(mode))return;graphicsMode=mode;try{localStorage.setItem(graphicsKey,mode)}catch(e){}applyGraphicsMode();msg(mode==="low"?"Low Graphics: scenery and fine details disabled.":mode==="insane"?"Insane Graphics: enhanced lighting, real-time shadows and maximum detail enabled.":"High Quality: full environments and cell details restored.")}
+function setGraphicsMode(mode){
+ if(!["low","high","insane"].includes(mode))return;
+ graphicsMode=mode;try{localStorage.setItem(graphicsKey,mode)}catch(e){}
+ if(mode==="high"&&scene&&environmentBuiltStage!==stage)applyStageEnvironment();
+ applyGraphicsMode();
+ if(mode==="insane")scheduleInsaneDetails(stageBuildToken);
+ msg(mode==="low"?"Low Graphics: unnecessary environment meshes skipped.":mode==="insane"?"Insane Graphics: building enhanced biological details.":"High Quality: detailed stage environment restored.");
+}
 $("storyGraphicsLow").addEventListener("click",()=>setGraphicsMode("low"));
 $("storyGraphicsHigh").addEventListener("click",()=>setGraphicsMode("high"));
 $("storyGraphicsInsane").addEventListener("click",()=>setGraphicsMode("insane"));
@@ -240,7 +248,24 @@ function makeKillerTCell(pos){
  halo.rotation.x=Math.PI/2;halo.userData.insaneOnly=true;g.add(halo);
  g.position.copy(pos);scene.add(g);return g;
 }
-function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null}
+function disposeStageObject(object){
+ const disposedMaterials=new Set(),disposedGeometries=new Set(),disposedTextures=new Set();
+ object.traverse(child=>{
+  if(child.geometry&&!disposedGeometries.has(child.geometry)){disposedGeometries.add(child.geometry);child.geometry.dispose()}
+  const materials=Array.isArray(child.material)?child.material:(child.material?[child.material]:[]);
+  for(const material of materials){
+   if(disposedMaterials.has(material))continue;
+   disposedMaterials.add(material);
+   for(const key in material){const value=material[key];if(value&&value.isTexture&&!disposedTextures.has(value)){disposedTextures.add(value);value.dispose()}}
+   material.dispose();
+  }
+ });
+}
+function clearStage(){
+ scene.children.slice().forEach(o=>{if(!baseObjects.has(o)){scene.remove(o);disposeStageObject(o)}});
+ targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null;
+ environmentObjects=[];environmentBuiltStage=-1;insaneBuiltStage=-1;floatObjects=[];
+}
 function createInsaneDetails(){
  // Insane is a separate art direction: hide the stylized scene dressing and build a new
  // tissue/cellular environment with procedural albedo + bump textures and dense organic meshes.
@@ -323,7 +348,15 @@ function createInsaneDetails(){
  }
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
  if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);if(stage===4&&targets.includes(rbc)){const outline=new THREE.Mesh(new THREE.TorusGeometry(3.75,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));outline.name='Objective red outline';outline.renderOrder=40;rbc.add(outline);const pointer=new THREE.Group();pointer.name='Objective red pointer';pointer.position.y=3.65;rbc.add(pointer);const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.55,8),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));pathway.name='Red target pathway';pathway.position.y=-1.845;pathway.renderOrder=40;pointer.add(pathway);const pm=new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false});const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),pm);stem.position.y=.34;pointer.add(stem);const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),pm);tip.position.y=.78;tip.rotation.z=Math.PI;pointer.add(tip)}}
- root.visible=graphicsMode==="insane";
+ root.visible=graphicsMode==="insane";insaneBuiltStage=stage;
+}
+function scheduleInsaneDetails(token=stageBuildToken){
+ if(graphicsMode!=="insane"||insaneBuiltStage===stage)return;
+ requestAnimationFrame(()=>{
+  if(token!==stageBuildToken||graphicsMode!=="insane"||insaneBuiltStage===stage||!scene)return;
+  createInsaneDetails();
+  applyGraphicsMode();
+ });
 }
 function applyStageEnvironment(){
  const palettes=[
@@ -338,6 +371,10 @@ function applyStageEnvironment(){
  const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
  if(floor){floor.material.color.setHex(p.floor);floor.visible=graphicsMode!=="insane";}
  scene.children.filter(o=>o.isLight&&o.type==="DirectionalLight").forEach(o=>o.color.setHex(p.light));
+ // The detailed stage dressing is only used in High Quality. Low and Insane
+ // have their own lighter / replacement environments, so don't build hidden meshes.
+ if(graphicsMode!=="high"){environmentObjects=[];environmentBuiltStage=-1;return}
+ if(environmentBuiltStage===stage)return;
  const rng=(n)=>{const x=Math.sin((stage+3)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
  const phong=(color,emissive=color,opacity=1)=>new THREE.MeshPhongMaterial({color,emissive,emissiveIntensity:.12,transparent:opacity<1,opacity,side:THREE.DoubleSide,depthWrite:opacity===1});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);scene.add(m);return m};
@@ -474,7 +511,8 @@ function applyStageEnvironment(){
   const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
   tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
  }
- environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode!=="low";
+ environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=true;
+ environmentBuiltStage=stage;
 }
 function addEarlyRoundGuide(target,radius){
  if(!target)return;
@@ -487,6 +525,7 @@ function addEarlyRoundGuide(target,radius){
  const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=-2.13;tip.rotation.z=Math.PI;tip.renderOrder=42;pointer.add(tip);
 }
 function buildStage(){
+ stageBuildToken++;
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
  if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
  if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8));[[-5.5,6.5],[0,6.5],[5.5,6.5],[-5.5,3.2],[2.5,3.2],[7,3.2],[-5.5,0],[0,0],[5.5,0],[-5.5,-2.1],[2.5,-2.1],[7,-2.1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%5===0?1.45:1.25,i%2))}
@@ -497,7 +536,7 @@ function buildStage(){
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
  const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
- createInsaneDetails();if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
+ if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);scheduleInsaneDetails(stageBuildToken);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
 function interact(){
