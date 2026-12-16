@@ -212,11 +212,14 @@ function createInsaneDetails(){
   const radius=first.geometry.parameters.radius||2.3;
   target.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});
   const model=new THREE.Group();model.userData.insaneOnly=true;target.add(model);
-  // Insane-only objective aura: visible through the detailed cell shell from any viewing angle.
-  const objectiveGlow=new THREE.Group();objectiveGlow.name="Insane objective visibility glow";objectiveGlow.userData.insaneOnly=true;target.add(objectiveGlow);
-  const glowSphere=new THREE.Mesh(new THREE.SphereGeometry(radius*1.72,40,28),new THREE.MeshBasicMaterial({color:0x48ffe0,transparent:true,opacity:.17,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,side:THREE.BackSide}));glowSphere.renderOrder=30;objectiveGlow.add(glowSphere);
-  const innerGlow=new THREE.Mesh(new THREE.SphereGeometry(radius*1.38,40,28),new THREE.MeshBasicMaterial({color:0x78fff0,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,side:THREE.BackSide}));innerGlow.renderOrder=31;objectiveGlow.add(innerGlow);
-  for(let ringIndex=0;ringIndex<3;ringIndex++){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*(1.5+ringIndex*.14),.035+ringIndex*.012,8,80),new THREE.MeshBasicMaterial({color:ringIndex===1?0x8afff0:0x37dfff,transparent:true,opacity:.78-ringIndex*.12,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));ring.rotation.set(Math.PI/2+ringIndex*.48,ringIndex*.63,.2*ringIndex);ring.renderOrder=32+ringIndex;objectiveGlow.add(ring)}
+  // Only actual objective cells get a clear red outline and overhead pointer.
+  if(targets.includes(target)){
+   const outline=new THREE.Mesh(new THREE.SphereGeometry(radius*1.52,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.9,depthTest:false,depthWrite:false}));
+   outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
+   const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius*1.72;pointer.renderOrder=41;target.add(pointer);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));stem.position.y=.34;stem.renderOrder=41;pointer.add(stem);
+   const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=.78;tip.renderOrder=42;pointer.add(tip);
+  }
   const shell=add(model,new THREE.SphereGeometry(radius,64,48),cellMat,0,0,0,1,.88,1.04);
   const inner=add(model,new THREE.SphereGeometry(radius*.88,48,32),cellInner,0,0,0,.96,.86,.98);
   // Irregular microvilli and membrane glycoprotein complexes.
