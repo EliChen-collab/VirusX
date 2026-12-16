@@ -11,7 +11,7 @@ const chapters=[
  {name:"Hidden Code",tag:"03 / DNA ALTERATION",title:"Rewrite the genetic signal",desc:"Inside the cell, reach the DNA core through a maze of drifting protein crystals and tangled cytoskeletal fibers.",goal:"Thread through the protein maze and interact with the DNA core.",hint:"Crystal clusters block movement. Find gaps between them; the bright double helix marks the core."},
  {name:"Take Resources",tag:"04 / CELLULAR RESOURCES",title:"Drain the organelles",desc:"Collect energy from the mitochondria and resources from the vacuoles. These fictional resources help Virus X reproduce.",goal:"Collect 3 organelle energy orbs.",hint:"Find the three glowing resource orbs and press E near each one."},
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
- {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
+ {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming killer T cells. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid killer T cells.",hint:"Move close to a target cell and press E. Killer T cells drain your stability on contact."}
 ];
 let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
@@ -181,22 +181,51 @@ function makeObstacle(pos,radius=1.15,kind=0){
  for(let i=0;i<3;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.65,5),mat);const a=i*2.094;spike.position.set(Math.cos(a)*radius*.7,.12,Math.sin(a)*radius*.7);spike.rotation.z=-Math.cos(a)*.8;spike.rotation.x=Math.sin(a)*.8;g.add(spike)}
  g.position.copy(pos);scene.add(g);obstacles.push({mesh:g,x:pos.x,z:pos.z,r:radius*.86});return g;
 }
-function makeAntibody(pos){
+function makeKillerTCell(pos){
  const g=new THREE.Group();
- const protein=new THREE.MeshPhongMaterial({color:0xe8eef4,emissive:0x172b3b,shininess:38,flatShading:true});
- const tipMat=new THREE.MeshPhongMaterial({color:0x9de9ff,emissive:0x235e77,shininess:55});
- // Y-shaped immunoglobulin: flexible hinge, paired heavy/light-chain arms and Fc stem.
- const stem=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.72,3,6),protein);stem.position.y=-.38;g.add(stem);
- const hinge=new THREE.Mesh(new THREE.SphereGeometry(.16,7,6),new THREE.MeshPhongMaterial({color:0xd9e4ec,shininess:32}));hinge.position.y=.04;g.add(hinge);
- for(const s of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(s*.04,.12,0);arm.rotation.z=-s*.68;
-  const heavy=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.55,3,6),protein);heavy.position.y=.35;arm.add(heavy);
-  const light=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.38,2,5),new THREE.MeshPhongMaterial({color:0xb9cad6,shininess:30}));light.position.set(s*.105,.37,.055);arm.add(light);
-  const binding=new THREE.Mesh(new THREE.SphereGeometry(.13,7,5),tipMat);binding.position.y=.68;arm.add(binding);
-  const glycan=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,4,8),new THREE.MeshBasicMaterial({color:0x82c9dc}));glycan.position.y=-.1;glycan.rotation.x=Math.PI/2;arm.add(glycan);
-  g.add(arm);
+ g.name="Cytotoxic killer T cell";
+ const membrane=new THREE.MeshPhysicalMaterial({color:0x48a98b,roughness:.32,metalness:.02,clearcoat:.55,clearcoatRoughness:.28});
+ const nucleusMat=new THREE.MeshPhysicalMaterial({color:0x574a9d,roughness:.3,clearcoat:.4,emissive:0x17123c});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1.08,16,12),new THREE.MeshPhongMaterial({color:0x42a887,emissive:0x092d27,shininess:28,flatShading:true}));
+ body.scale.set(1.08,.9,1);g.add(body);g.userData.cellBody=body;
+ const nucleus=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),nucleusMat);nucleus.position.set(0,.06,.12);nucleus.scale.set(1,.78,.9);g.add(nucleus);
+ // High Quality: a soft outer membrane, T-cell receptors and cytotoxic granules.
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(1.12,24,18),new THREE.MeshPhysicalMaterial({color:0x83d9b2,roughness:.24,transparent:true,opacity:.18,side:THREE.DoubleSide,clearcoat:.8,depthWrite:false}));
+ shell.scale.set(1.08,.9,1);shell.userData.lowDetail=true;g.add(shell);
+ const receptorMat=new THREE.MeshPhongMaterial({color:0xd8f5d7,emissive:0x315d48,shininess:65});
+ const granuleMats=[0xf2b45e,0xd96e83,0x8f8be6].map(color=>new THREE.MeshPhongMaterial({color,emissive:0x3b1d35,shininess:48}));
+ for(let i=0;i<18;i++){
+  const y=1-2*(i+.5)/18,rad=Math.sqrt(1-y*y),a=i*2.39996323;
+  const dir=new THREE.Vector3(Math.cos(a)*rad,y,Math.sin(a)*rad);
+  const receptor=new THREE.Group();receptor.position.copy(dir.clone().multiplyScalar(1.02));receptor.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.16,5),receptorMat);stem.position.y=.06;receptor.add(stem);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),receptorMat);head.position.y=.15;receptor.add(head);
+  receptor.userData.lowDetail=true;g.add(receptor);
  }
- const fc=new THREE.Mesh(new THREE.SphereGeometry(.12,7,5),new THREE.MeshPhongMaterial({color:0x8cb4c7,emissive:0x183d50}));fc.position.y=-.79;g.add(fc);
+ for(let i=0;i<12;i++){
+  const a=i*2.39996323,r=.2+((i*7)%5)*.045,y=((i%4)-1.5)*.13;
+  const granule=new THREE.Mesh(new THREE.SphereGeometry(.075+(i%3)*.012,7,6),granuleMats[i%granuleMats.length]);
+  granule.position.set(Math.cos(a)*r,y,Math.sin(a)*r+.12);granule.userData.lowDetail=true;g.add(granule);
+ }
+ // Insane: dense microvilli, extra membrane folds and a larger granzyme/perforin store.
+ const insaneMat=new THREE.MeshPhysicalMaterial({color:0x9be4bc,roughness:.22,clearcoat:.9,emissive:0x174b39});
+ for(let i=0;i<84;i++){
+  const y=1-2*(i+.5)/84,rad=Math.sqrt(1-y*y),a=i*2.39996323;
+  const dir=new THREE.Vector3(Math.cos(a)*rad,y,Math.sin(a)*rad);
+  const length=.12+(i%5)*.025;
+  const micro=new THREE.Mesh(new THREE.ConeGeometry(.025,length,5),insaneMat);
+  micro.position.copy(dir.clone().multiplyScalar(1.08+length*.35));micro.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  micro.userData.insaneOnly=true;g.add(micro);
+ }
+ const granuleCore=new THREE.Group();granuleCore.name="Cytotoxic granule cluster";
+ for(let i=0;i<22;i++){
+  const a=i*2.39996323,r=.24+((i*3)%7)*.045,y=((i%5)-2)*.11;
+  const granule=new THREE.Mesh(new THREE.SphereGeometry(.055+(i%4)*.012,8,6),granuleMats[(i+1)%granuleMats.length]);
+  granule.position.set(Math.cos(a)*r,y,Math.sin(a)*r+.18);granule.userData.insaneOnly=true;granuleCore.add(granule);
+ }
+ g.add(granuleCore);g.userData.granuleCore=granuleCore;
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(1.22,.018,5,48),new THREE.MeshBasicMaterial({color:0x8dffd0,transparent:true,opacity:.42}));
+ halo.rotation.x=Math.PI/2;halo.userData.insaneOnly=true;g.add(halo);
  g.position.copy(pos);scene.add(g);return g;
 }
 function clearStage(){scene.children.slice().forEach(o=>{if(!baseObjects.has(o))scene.remove(o)});targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null}
@@ -455,7 +484,7 @@ function buildStage(){
  if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;targets.push(makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45))} // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
- const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeAntibody(new THREE.Vector3(spawnX,1,spawnZ)))}
+ const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
  createInsaneDetails();if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
@@ -491,7 +520,7 @@ function move(dt){
   if(d2<441&&d2>.000001){
    const inv=1/Math.sqrt(d2),speed=(stage===5?4:4.3)*(difficulty==="easy"?.78:difficulty==="hard"?1.22:1)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
   }else if(d2>=441){a.position.x+=Math.sin(patrolPhase+i*2)*dt*.85}
-  a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);
+  a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);if(a.userData.cellBody){const pulse=1+Math.sin(hoverPhase*1.7+i)*.025;a.userData.cellBody.scale.set(1.08*pulse,.9/pulse,pulse);}if(a.userData.granuleCore)a.userData.granuleCore.rotation.y=hoverPhase*.22;
   const contactRadius=difficulty==="easy"?1.8:difficulty==="hard"?2.25:2.05;if(d2<contactRadius*contactRadius){stability-=dt*(difficulty==="easy"?18:difficulty==="hard"?48:33);if(stability<=0)caught=true}
  }
  if(caught){
@@ -499,7 +528,7 @@ function move(dt){
    try{localStorage.removeItem(saveKey)}catch(e){}
    if($("storyNext"))$("storyNext").classList.add("hidden");
    buildStage();
-   msg("YOU DIED — An antibody caught you. The entire campaign has restarted from Chapter 1.");
+   msg("YOU DIED — A killer T cell caught you. The entire campaign has restarted from Chapter 1.");
  }
 }
 function loop(){
