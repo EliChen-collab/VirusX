@@ -420,6 +420,16 @@ function applyStageEnvironment(){
  }
  environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode!=="low";
 }
+function addEarlyRoundGuide(target,radius){
+ if(!target)return;
+ const red=new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.9,depthTest:false,depthWrite:false});
+ const outline=new THREE.Mesh(new THREE.SphereGeometry(radius*1.42,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.86,depthTest:false,depthWrite:false}));
+ outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
+ const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius+2.45;pointer.renderOrder=41;target.add(pointer);
+ const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.05,8),red);pathway.name="Red target pathway";pathway.position.y=-1.12;pathway.renderOrder=40;pointer.add(pathway);
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.36,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));stem.position.y=-1.78;stem.renderOrder=41;pointer.add(stem);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=-2.13;tip.rotation.z=Math.PI;tip.renderOrder=42;pointer.add(tip);
+}
 function buildStage(){
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
  if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
@@ -431,7 +441,7 @@ function buildStage(){
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
  const hunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeAntibody(new THREE.Vector3(spawnX,1,spawnZ)))}
- createInsaneDetails();applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
+ createInsaneDetails();if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[0],2.7);applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
 function interact(){
