@@ -423,6 +423,43 @@ function createInsaneDetails(){
   for(let k=0;k<4;k++){const pts=[];for(let j=0;j<24;j++){const t=j/23;pts.push([Math.sin(t*9+k)*radius*.52,Math.cos(t*13+k)*radius*.4,-radius*.7+t*radius*1.4])}tube(model,pts,.035,fiber,48)}
   for(let i=0;i<170;i++){const a=rng(i+800)*Math.PI*2,r=.55+ rng(i+900)*radius*.85,y=(rng(i+1000)-.5)*radius*.9;add(model,new THREE.SphereGeometry(.018+rng(i+1100)*.018,6,5),cellInner,Math.cos(a)*r,y,Math.sin(a)*r)}
  }
+ if(campaignSide==="immune"){
+  const matrix=mat(0x4c9b80,.48,matrixTex,{transparent:true,opacity:.34,side:THREE.DoubleSide});
+  const membrane=mat(0x78c9a9,.27,cellTex,{transparent:true,opacity:.78});
+  const immuneBlue=mat(0x5479b8,.3,matrixTex),immuneGold=mat(0xe0b76b,.3,bloodTex);
+  // Independent immune-system art direction for Insane quality.
+  if(stage===0){
+   add(root,new THREE.SphereGeometry(1,64,40),matrix,0,0,-13,15,7,27);
+   for(let i=0;i<9;i++){const z=-3-i*3.5;add(root,new THREE.TorusGeometry(8,.16,10,72),membrane,0,Math.sin(i*.6)*1.4,z,Math.PI/2,0,0,1,.78,1)}
+   for(let i=0;i<24;i++)add(root,new THREE.SphereGeometry(.18+(i%4)*.07,12,9),immuneGold,Math.sin(i*2.4)*8,(i%5-2)*1.1,-3-i*1.2);
+  }else if(stage===1){
+   add(root,new THREE.SphereGeometry(1,64,40),mat(0x347b79,.3,cellTex,{transparent:true,opacity:.4,side:THREE.BackSide}),0,0,-12,16,9,30);
+   for(let i=0;i<32;i++){const x=(i%8-3.5)*2.1,z=-3-Math.floor(i/8)*6.5;add(root,new THREE.CylinderGeometry(.07,.12,.8,10),immuneGold,x,1.1,z);add(root,new THREE.SphereGeometry(.2,12,9),immuneGold,x,1.55,z)}
+  }else if(stage===2){
+   add(root,new THREE.SphereGeometry(1,64,40),membrane,0,0,-12,16,9,28);
+   add(root,new THREE.SphereGeometry(3.8,48,32),mat(0x4a8d82,.25,cellTex,{transparent:true,opacity:.62}),0,0,-12,1,1,.72);
+   add(root,new THREE.TorusGeometry(3.5,.18,12,64),immuneGold,0,0,-12,Math.PI/2);
+   for(let i=0;i<16;i++)add(root,new THREE.SphereGeometry(.18+(i%3)*.08,12,9),immuneBlue,Math.sin(i*2.4)*2.7,Math.cos(i*1.7)*2.1,-12+Math.sin(i)*1.5);
+  }else if(stage===3){
+   add(root,new THREE.SphereGeometry(1,64,40),matrix,0,0,-12,15,8,28);
+   add(root,new THREE.SphereGeometry(3.2,48,32),membrane,-3,0,-10,1.3,1,.9);
+   for(let i=0;i<9;i++)add(root,new THREE.BoxGeometry(.18,.55,.24),immuneGold,-3+(i%3-1)*.7,2.6,-10+Math.floor(i/3)*.45);
+   add(root,new THREE.SphereGeometry(1.5,32,24),immuneBlue,3,0,-15,1.1,1,1);
+  }else if(stage===4){
+   add(root,new THREE.SphereGeometry(1,64,40),matrix,0,0,-13,16,9,30);
+   for(let i=0;i<7;i++){const x=(i%3-1)*4.2,z=-6-Math.floor(i/3)*6;add(root,new THREE.SphereGeometry(1.5,24,18),membrane,x,0,z,1.3,1,1.1)}
+   for(let i=0;i<18;i++){const g=new THREE.Group(),x=(i%6-2.5)*2.4,z=-5-Math.floor(i/6)*6;add(g,new THREE.CylinderGeometry(.055,.07,.65,8),immuneGold,0,-.1,0);for(const side of [-1,1]){const arm=add(g,new THREE.CylinderGeometry(.05,.06,.42,8),immuneGold,side*.16,.2,0);arm.rotation.z=side*.7}g.position.set(x,1.8,z);root.add(g)}
+  }else if(stage===5){
+   add(root,new THREE.SphereGeometry(1,64,40),matrix,0,0,-14,16,9,30);
+   for(let i=0;i<5;i++){const x=(i%3-1)*5,z=-5-Math.floor(i/3)*8;add(root,new THREE.SphereGeometry(2.2,32,24),mat(0x9d536d,.3,bloodTex,{transparent:true,opacity:.72}),x,0,z,1.15,.9,1)}
+   add(root,new THREE.SphereGeometry(1.45,32,24),immuneBlue,0,1.8,-19,1,1,1);
+  }else{
+   add(root,new THREE.SphereGeometry(1,64,40),matrix,0,0,-14,16,9,30);
+   for(let i=0;i<24;i++){const z=-3-i*1.2,x=Math.sin(i*.72)*8,y=Math.cos(i*.51)*3;tube(root,[[x-1,y,z],[x-.2,y+.45,z-1],[x+.6,y-.35,z-2],[x+1,y,z-3]],.055,fiber,18)}
+   for(let i=0;i<12;i++)add(root,new THREE.SphereGeometry(.55,18,14),membrane,Math.sin(i*2.4)*7,(i%5-2)*1.1,-5-i*2.1);
+  }
+  const immuneChunks=makeRenderChunks(root,root.children.slice());renderChunks=renderChunks.concat(immuneChunks);root.visible=graphicsMode==="insane";insaneBuiltStage=stage;return;
+ }
  if(stage===0){
   // New oral cavity: curved mucosal tunnel, wet tongue, palatal rugae, gingiva and enamel.
   add(root,new THREE.SphereGeometry(1,64,40),skin,0,4,-13,10,5.2,25);
