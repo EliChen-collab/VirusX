@@ -214,7 +214,7 @@ function createInsaneDetails(){
   const model=new THREE.Group();model.userData.insaneOnly=true;target.add(model);
   // Only actual objective cells get a clear red outline and overhead pointer.
   if(stage===5&&targets.includes(target)){
-   const outline=new THREE.Mesh(new THREE.SphereGeometry(radius*1.52,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.9,depthTest:false,depthWrite:false}));
+   const outline=new THREE.Mesh(new THREE.TorusGeometry(radius*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
    outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
    const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius*1.72;pointer.renderOrder=41;target.add(pointer);
    const pathLength=radius*.8+.57;const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,pathLength,8),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));pathway.name="Red target pathway";pathway.position.y=(.57-radius*.8)/2;pathway.renderOrder=40;pointer.add(pathway);
@@ -423,7 +423,7 @@ function applyStageEnvironment(){
 function addEarlyRoundGuide(target,radius){
  if(!target)return;
  const red=new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.9,depthTest:false,depthWrite:false});
- const outline=new THREE.Mesh(new THREE.SphereGeometry(radius*1.42,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.86,depthTest:false,depthWrite:false}));
+ const outline=new THREE.Mesh(new THREE.TorusGeometry(radius*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
  outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
  const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius+2.45;pointer.renderOrder=41;target.add(pointer);
  const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.05,8),red);pathway.name="Red target pathway";pathway.position.y=-1.12;pathway.renderOrder=40;pointer.add(pathway);
