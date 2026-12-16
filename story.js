@@ -328,7 +328,7 @@ function buildStage(){
  if(stage===4){rbc=new THREE.Group();const profile=[];for(let i=0;i<=12;i++){const r=2.2*i/12;const y=.32*(1-Math.pow(r/2.2,2))-.19*Math.exp(-Math.pow(r/.72,2));profile.push(new THREE.Vector2(r,y))}const disc=new THREE.Mesh(new THREE.LatheGeometry(profile,28),new THREE.MeshPhongMaterial({color:0xb92743,shininess:22,roughness:.48,side:THREE.DoubleSide}));disc.rotation.x=Math.PI/2;rbc.add(disc);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.88,.12,5,28),new THREE.MeshPhongMaterial({color:0xe65a69,shininess:28}));rbc.add(rim);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
  if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;targets.push(makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45))}}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
- const hunterCount=stage===5?3:(stage>=2?2:1);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;antibodies.push(makeAntibody(new THREE.Vector3(side*(9+Math.random()*4),1,-8-i*6)))}
+ const hunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;antibodies.push(makeAntibody(new THREE.Vector3(side*(9+Math.random()*4),1,-8-i*6)))}
  updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
@@ -361,11 +361,11 @@ function move(dt){
  let caught=false;const now=performance.now(),patrolPhase=now*.00045,hoverPhase=now*.004,px=player.position.x,pz=player.position.z;
  for(let i=0;i<antibodies.length;i++){
   const a=antibodies[i],dx=px-a.position.x,dz=pz-a.position.z,d2=dx*dx+dz*dz;
-  if(d2<289&&d2>.000001){
-   const inv=1/Math.sqrt(d2),speed=(stage===5?3:3.5)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
-  }else if(d2>=256){a.position.x+=Math.sin(patrolPhase+i*2)*dt*.62}
+  if(d2<441&&d2>.000001){
+   const inv=1/Math.sqrt(d2),speed=(stage===5?4:4.3)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
+  }else if(d2>=441){a.position.x+=Math.sin(patrolPhase+i*2)*dt*.85}
   a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);
-  if(d2<3.0625){stability-=dt*20;if(stability<=0)caught=true}
+  if(d2<4.2025){stability-=dt*28;if(stability<=0)caught=true}
  }
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
