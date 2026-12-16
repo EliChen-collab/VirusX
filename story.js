@@ -866,12 +866,7 @@ function interact(){
  if(stage===3){const idx=orbs.findIndex(o=>p.distanceTo(o.position)<2.7);if(idx>=0){const label=["Mitochondrion","Transport vesicle","Ribosome","Cytoplasm"][energy]||"Cell resource";scene.remove(orbs[idx]);orbs.splice(idx,1);energy++;$("storyEnergy").textContent=energy;if(energy>=5)nextStage();else{missionStep=energy;msg(label+" studied: "+energy+"/5. Mitochondria make ATP; ribosomes build proteins.");updateHUD()}return}}
  if(stage===4){if(missionStep===0&&missionMarkers[0]&&p.distanceTo(missionMarkers[0].position)<3){missionStep=1;msg("Platelet studied: platelets are cell fragments that help form blood clots and limit bleeding.");updateHUD();return}const t=targets[0];if(missionStep===1&&t&&p.distanceTo(t.position)<5){msg("Boarded the red blood cell. Mature human red blood cells lack a nucleus, mitochondria and ribosomes, so Virus X cannot reproduce inside this transport cell. It is a fictional ride, not a viral factory.");nextStage();return}}
  if(stage===5){const t=targets.find(o=>p.distanceTo(o.position)<3.2);if(t){scene.remove(t);targets=targets.filter(x=>x!==t);infected++;$("storyInfected").textContent=infected;missionStep=infected;if(infected>=5)nextStage();else{msg("Specialized cell encountered. Receptor compatibility determines whether infection can begin.");updateHUD()}return}}
- if(stage===6){
-  const t=targets.find(o=>p.distanceTo(o.position)<3.5);if(t){const index=targets.indexOf(t);if(index===0){if(missionStep===0){missionStep=1;msg("Correct: neutralizing antibodies can bind viral antigens and block attachment. Now choose a selective antiviral.");updateHUD()}else msg("Entry is blocked, but choose a second strategy that stops replication too.");return}
-   if(index===1){if(missionStep===1){done=true;$("storyGoal").textContent="Campaign complete — you connected cell biology, specialized cells, immunity and treatment.";msg("SCIENTIST CHALLENGE COMPLETE — a two-part strategy blocks entry and viral genome replication.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}return}else msg("Good strategy, but first choose neutralizing antibodies to block entry.");return}
-   stability=Math.max(0,stability-20);updateHUD();msg("That would harm healthy cells too. Ribosomes are essential in human cells; use a virus-specific target instead.");return
-  }
- }
+
  msg("Move closer to the highlighted target.");
 }
 function move(dt){
@@ -902,6 +897,7 @@ function move(dt){
   a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);if(a.userData.cellBody){const pulse=1+Math.sin(hoverPhase*1.7+i)*.025;a.userData.cellBody.scale.set(1.08*pulse,.9/pulse,pulse);}if(a.userData.granuleCore)a.userData.granuleCore.rotation.y=hoverPhase*.22;
   const contactRadius=difficulty==="easy"?1.8:difficulty==="hard"?2.25:2.05;if(d2<contactRadius*contactRadius){stability-=dt*(difficulty==="easy"?18:difficulty==="hard"?48:33);if(stability<=0)caught=true}
  }
+ if(caught&&battleActive){finishBattle(false);return}
  if(caught&&battleActive){finishBattle(false);return}
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
