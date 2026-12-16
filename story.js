@@ -30,7 +30,7 @@ const immuneMissionPlans=[
 ["Visit the antigen-presenting cell","Activate the matching helper T cell"],
 ["Find the activated B cell","Reach the plasma-cell antibody response"],
 ["Clear infected cell 1/3","Clear infected cell 2/3","Clear infected cell 3/3"],
-["Visit the memory B cell","Visit the memory T cell","Reach the recovery checkpoint"]
+["Defeat invading Virus X particles","Clear the remaining viral forces","Protect the tissue from further infection"]
 ];
 const immuneScienceBriefs=[
 ["INNATE IMMUNITY & CYTOKINES","Macrophages are tissue-resident phagocytes and sentinels. Cytokines and chemokines coordinate local inflammation and recruit other immune cells. Innate immunity acts quickly and recognizes broad classes of danger."],
@@ -51,7 +51,7 @@ const missionPlans=[
  ["Inspect the mitochondrion","Collect a transport vesicle","Study a ribosome","Enter the cytoplasm's assembly zone","Observe new virus particles assembling"],
  ["Study a platelet and clotting","Board the red blood cell transport route"],
  ["Infect a ciliated airway cell","Infect a neuron","Infect a muscle cell","Infect a liver cell","Infect a skin cell"],
- ["Select neutralizing antibodies to block entry","Select a virus-specific replication inhibitor"]
+ ["Defeat the immune defenders","Overwhelm the remaining immune forces","Secure the infected tissue"]
 ];
 const scienceBriefs=[
  ["CELL THEORY & FIRST DEFENSE","Cell theory: living things are made of cells; cells are the basic unit of life; and cells come from pre-existing cells. Viruses are acellular and cannot reproduce independently, so they are generally not considered living cells. Mucus and cilia form an airway defense."],
@@ -793,7 +793,7 @@ function buildFinalBattle(){
  msg(immuneSide?"FINAL BATTLE — stop the invading Virus X particles!":"FINAL BATTLE — survive the cytotoxic immune-cell assault!");
 }
 function finishBattle(won){battleActive=false;done=true;battleEnemies.forEach(e=>{if(e.parent)scene.remove(e)});battleEnemies=[];$("storyGoal").textContent=won?"Victory — the battle is over and the tissue is under control.":"Defeat — the opposing side overwhelmed the tissue.";$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");msg(won?(campaignSide==="immune"?"IMMUNE SYSTEM VICTORY — Virus X has been contained.":"VIRUS X VICTORY — the immune defenses have been overwhelmed."):"BATTLE LOST — the opposing side took control of the tissue.");try{localStorage.removeItem(saveKey)}catch(e){}}
-function attackBattleTarget(){if(!battleActive||battleCooldown>0)return;let target=null,best=14.44;for(const enemy of battleEnemies){if(!enemy.parent)continue;const d=player.position.distanceToSquared(enemy.position);if(d<best){best=d;target=enemy}}if(!target){msg("Move closer to an opponent to attack.");return}battleCooldown=.48;target.userData.battleHP--;target.scale.setScalar(target.userData.battleHP/target.userData.battleMaxHP*.12+.88);if(target.userData.battleHP<=0){scene.remove(target);battleEnemies=battleEnemies.filter(e=>e!==target);energy++;$("storyEnergy").textContent=energy;msg("Opponent defeated — "+battleEnemies.length+" remaining.");if(!battleEnemies.length)finishBattle(true)}else msg(campaignSide==="immune"?"Immune attack hit. Keep pressure on the virus!":"Viral attack hit. Keep pushing through the immune cells!")}
+function attackBattleTarget(){if(!battleActive||battleCooldown>0)return;let target=null,best=14.44;for(const enemy of battleEnemies){if(!enemy.parent)continue;const d=player.position.distanceToSquared(enemy.position);if(d<best){best=d;target=enemy}}if(!target){msg("Move closer to an opponent to attack.");return}battleCooldown=.48;target.userData.battleHP--;target.scale.setScalar(target.userData.battleHP/target.userData.battleMaxHP*.12+.88);if(target.userData.battleHP<=0){scene.remove(target);battleEnemies=battleEnemies.filter(e=>e!==target);energy++;missionStep=energy;$("storyEnergy").textContent=energy;updateHUD();msg("Opponent defeated — "+battleEnemies.length+" remaining.");if(!battleEnemies.length)finishBattle(true)}else msg(campaignSide==="immune"?"Immune attack hit. Keep pressure on the virus!":"Viral attack hit. Keep pushing through the immune cells!")}
 function buildStage(){
  stageBuildToken++;missionStep=0;missionMarkers=[];
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
