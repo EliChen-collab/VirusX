@@ -47,8 +47,8 @@
         </article>
         <article class="mode-card start-mode-card story-mode-card">
           <div class="mode-card-top"><div class="mode-icon">✧</div><span class="mode-number">MODE 03</span></div>
-          <h2>Story Mode · 3D</h2><p>Become Virus X. Enter through the mouth, alter a cell, gather resources, ride a red blood cell, and spread through the body.</p>
-          <div class="story-card-chapters"><span>6 CHAPTERS</span><span>3D EXPLORATION</span><span>PLAY AS VIRUS X</span></div>
+          <h2>Story Mode · 3D</h2><p>Choose your side: lead Virus X through the body, or play as the Immune System to detect, contain, and remember the infection.</p>
+          <div class="story-card-chapters"><span>2 CAMPAIGNS</span><span>7 CHAPTERS EACH</span><span>CHOOSE YOUR SIDE</span></div>
           <button id="startStory" type="button" class="primary start-action" >Start story campaign <span>→</span></button>
         </article>
         <article class="mode-card start-mode-card online-mode">
@@ -125,6 +125,7 @@
   </section>
   <dialog id="storyDifficultyDialog" class="story-difficulty-dialog" aria-labelledby="storyDifficultyTitle">
     <div class="story-difficulty-head"><p class="story-kicker">VIRUS X · STORY CAMPAIGN</p><h2 id="storyDifficultyTitle">Choose your difficulty</h2><p>Set how challenging the antibody encounters will be.</p></div>
+    <label class="story-campaign-select" for="storyCampaignSide"><span>CHOOSE YOUR SIDE</span><select id="storyCampaignSide"><option value="virus">Virus X · Invasion campaign</option><option value="immune">Immune System · Defense campaign</option></select></label>
     <div class="story-difficulty-options">
       <button type="button" class="story-difficulty-option" data-story-difficulty="easy"><b>Easy</b><span>Fewer, slower antibodies · lower damage</span></button>
       <button type="button" class="story-difficulty-option" data-story-difficulty="medium"><b>Medium</b><span>Balanced challenge · standard settings</span></button>
