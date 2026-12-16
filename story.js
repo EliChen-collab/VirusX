@@ -788,8 +788,7 @@ function updateNavigationGuide(now){
  for(let i=0;i<navigationDots.length;i++){const t=(i/navigationDots.length+now*.00016)%1,p=curve.getPoint(t);navigationDots[i].position.copy(p);navigationDots[i].scale.setScalar(.65+.35*Math.sin(now*.008+i*1.7));navigationDots[i].material.color.setHex(color)}
 }
 function buildFinalBattle(){
- battleActive=true;stability=100;
- const immuneSide=campaignSide==="immune",count=difficulty==="easy"?5:difficulty==="hard"?9:7;
+ battleActive=true;stability=100;const immuneSide=campaignSide==="immune",count=difficulty==="easy"?5:difficulty==="hard"?9:7;
  for(let i=0;i<count;i++){const x=((i%3)-1)*5.2+(Math.floor(i/3)%2)*1.4,z=-5-Math.floor(i/3)*5.2;const enemy=immuneSide?makeVirus():makeKillerTCell(new THREE.Vector3(x,0,z));if(immuneSide){enemy.position.set(x,0,z);scene.add(enemy)}enemy.userData.battleHP=immuneSide?2:3;enemy.userData.battleMaxHP=enemy.userData.battleHP;const aura=new THREE.Mesh(new THREE.TorusGeometry(1.25,.045,6,28),new THREE.MeshBasicMaterial({color:immuneSide?0xc45cff:0x55f2c1,transparent:true,opacity:.8}));aura.rotation.x=Math.PI/2;aura.position.y=-.55;enemy.add(aura);battleEnemies.push(enemy)}
  msg(immuneSide?"FINAL BATTLE — stop the invading Virus X particles!":"FINAL BATTLE — survive the cytotoxic immune-cell assault!");
 }
@@ -817,7 +816,7 @@ function buildStage(){
  // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  if(stage===6){
-  /* final battle arena is built after stage setup */
+  /* final battle arena is built after the stage is constructed */
   }
  }
  if(stage===2||stage===5){
@@ -833,7 +832,7 @@ function interact(){
  if(done){stage=0;energy=0;infected=0;missionStep=0;$("storyNext").classList.add("hidden");try{localStorage.removeItem(saveKey)}catch(e){}buildStage();return}
  const p=player.position;
  if(stage===6&&battleActive){attackBattleTarget();return}
-  if(campaignSide==="immune"){interactImmuneCampaign(p);return}
+ if(campaignSide==="immune"){interactImmuneCampaign(p);return}
  if(stage===0){
   if(missionStep===0&&missionMarkers[0]&&p.distanceTo(missionMarkers[0].position)<3){missionStep=1;msg("Mucus crossed. In real airways, cilia sweep trapped particles toward the throat.");updateHUD();return}
   if(missionStep===1&&p.z< -12){nextStage();return}
@@ -884,6 +883,7 @@ function move(dt){
   a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);if(a.userData.cellBody){const pulse=1+Math.sin(hoverPhase*1.7+i)*.025;a.userData.cellBody.scale.set(1.08*pulse,.9/pulse,pulse);}if(a.userData.granuleCore)a.userData.granuleCore.rotation.y=hoverPhase*.22;
   const contactRadius=difficulty==="easy"?1.8:difficulty==="hard"?2.25:2.05;if(d2<contactRadius*contactRadius){stability-=dt*(difficulty==="easy"?18:difficulty==="hard"?48:33);if(stability<=0)caught=true}
  }
+ if(caught&&battleActive){finishBattle(false);return}
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
    try{localStorage.removeItem(saveKey)}catch(e){}
