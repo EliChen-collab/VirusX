@@ -12,7 +12,7 @@ const chapters=[
  {name:"Cell Factory",tag:"04 / ORGANELLES",title:"Hijack the cell's machinery",desc:"Explore the cytoplasm, mitochondria, vacuoles or vesicles and ribosomes. Virus X redirects host resources, copies its genome and assembles new particles using host machinery.",goal:"Collect five science targets and observe new virus assembly.",hint:"Mitochondria make much of the cell's ATP; ribosomes build proteins; vesicles transport or digest material. Viruses depend on host machinery."},
  {name:"A Ride Through Blood",tag:"05 / SPECIALIZED CELLS",title:"Ride the red blood cell",desc:"Virus X tries to request resources from the blood and hitch a ride on a red blood cell. Red blood cells carry oxygen, but mature human red blood cells lack a nucleus, mitochondria and ribosomes, so they cannot serve as a normal virus-replication factory. The ride is fictional.",goal:"Study a platelet, then board the red blood cell.",hint:"Look for the red biconcave disc. Platelets help clotting; white blood cells detect and attack threats."},
  {name:"Outbreak",tag:"06 / TISSUE SPREAD",title:"Infect different specialized cells",desc:"Virus X reaches tissues and attempts to infect cells with compatible entry receptors. Encounter ciliated airway cells, neurons, muscle cells and immune cells while killer T cells and antibodies respond.",goal:"Infect five target cells while avoiding immune defenses.",hint:"Different cell types have different jobs and adaptations. Infection is not automatic: receptor compatibility and immune defenses matter."},
- {name:"The Scientist's Counterattack",tag:"07 / SCIENCE CHALLENGE",title:"Design a two-part treatment",desc:"Scientists compare strategies. Neutralizing antibodies can block viral attachment; a selective antiviral can inhibit a virus-specific replication enzyme. Shutting down every human ribosome would also harm healthy cells.",goal:"Choose a safe entry-blocking strategy and a selective antiviral strategy.",hint:"Complete both scientifically supported choices. Avoid treatments that disable essential machinery in every healthy cell."}
+ {name:"The Final Battle",tag:"07 / HOST–PATHOGEN BATTLE",title:"Defend the tissue. Stop the invasion.",desc:"The infection reaches its peak. Virus X spreads between vulnerable cells while innate and adaptive immune defenses converge. Fight through the outbreak, protect healthy tissue, and survive the counterattack.",goal:"Defeat the opposing forces and bring the tissue under control.",hint:"Move strategically and use Interact to attack nearby opponents. Avoid being surrounded; the battle ends when one side is overwhelmed."}
 ];
 const immuneChapters=[
 {name:"The Alarm",tag:"IMMUNE 01 / SENTINEL",title:"Detect the first sign of invasion",desc:"You are a tissue-resident macrophage. Viral particles cross the airway barrier and damaged cells release alarm signals. Follow the danger signal to the site of infection.",goal:"Follow the inflammatory signal, then reach the resident macrophage checkpoint.",hint:"Cytokines and chemokines recruit and coordinate immune cells."},
@@ -21,7 +21,7 @@ const immuneChapters=[
 {name:"Raise the Alarm",tag:"IMMUNE 04 / ANTIGEN PRESENTATION",title:"Present evidence to a helper T cell",desc:"After processing captured material, an antigen-presenting cell displays peptide fragments on MHC class II. A matching helper T cell can activate with the right co-stimulation.",goal:"Visit the antigen-presenting cell, then activate the matching helper T cell.",hint:"Antigen presentation lets adaptive immune cells inspect pathogen fragments. T-cell activation also requires co-stimulatory signals."},
 {name:"Build the Antibody Response",tag:"IMMUNE 05 / B CELL",title:"Activate B cells and make antibodies",desc:"A matching B cell receives antigen and helper-T-cell signals, then proliferates and differentiates. Plasma cells secrete antibodies that bind viral antigens.",goal:"Find the activated B cell, then reach the plasma-cell response.",hint:"Antibodies can neutralize viruses, block attachment, and tag particles for clearance. B cells can also form memory cells."},
 {name:"Target Infected Cells",tag:"IMMUNE 06 / CYTOTOXIC T CELL",title:"Stop virus production inside cells",desc:"Some infected cells display viral peptides on MHC class I. Cytotoxic CD8 T cells recognize the peptide-MHC complex and trigger infected cells to undergo apoptosis.",goal:"Identify and clear three infected cells.",hint:"Cytotoxic T cells kill infected host cells; they do not simply eat free virus particles. Perforin and granzymes help trigger apoptosis."},
-{name:"Immunological Memory",tag:"IMMUNE 07 / RESOLUTION",title:"Resolve the infection and remember it",desc:"As viral load falls, inflammatory signals subside and most short-lived effector cells die off. Memory B and T cells remain, enabling a faster response if the same pathogen returns.",goal:"Visit the memory B cell, memory T cell, and tissue-recovery checkpoint.",hint:"Immune memory is specific. A later response can be faster and stronger, but protection is not always lifelong or complete."}
+{name:"The Final Battle",tag:"IMMUNE 07 / HOST–PATHOGEN BATTLE",title:"Lead the immune response",desc:"Virus X launches a final tissue-wide invasion. As a frontline immune cell, fight alongside the coordinated defenses of antibodies and cytotoxic T cells. Contain infected areas and stop the viral advance before healthy tissue is overwhelmed.",goal:"Defeat the invading Virus X forces and protect the tissue.",hint:"Move strategically and use Interact to attack nearby viral particles. Avoid being surrounded and clear the outbreak."}
 ];
 const immuneMissionPlans=[
 ["Follow the danger signal","Reach the resident macrophage checkpoint"],
@@ -65,6 +65,7 @@ const scienceBriefs=[
 let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",cameraMode="first",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 let navigationGuide=null,navigationLine=null,navigationDots=[];
+let battleEnemies=[],battleCooldown=0,battleActive=false;
 let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1,renderChunks=[],missionStep=0,missionMarkers=[];
 let campaignSide="virus";let saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
@@ -254,7 +255,7 @@ function buildImmuneStage(){
  if(stage===3){place(-3,-5,"Antigen-presenting cell",blue);place(3,-14,"Helper T cell · CD4",purple);for(let i=0;i<7;i++)makeObstacle(new THREE.Vector3((i%3-1)*4,-.1,-2-Math.floor(i/3)*5),.9,i%2)}
  if(stage===4){place(-3,-5,"Activated B cell",gold);place(3,-14,"Plasma cell",purple);for(let i=0;i<12;i++){const a=i/12*Math.PI*2,ab=marker(new THREE.Vector3(Math.cos(a)*6,1.1,-10+Math.sin(a)*4),gold,.22,"Antibody");ab.userData.float=true;floatObjects.push(ab)}}
  if(stage===5){for(let i=0;i<3;i++){const cell=makeCell(new THREE.Vector3((i-1)*5,-.2,-5-i*5),0x9a536f,1.6);targets.push(cell);addTargetName(cell,"Infected host cell "+(i+1),2.2)}place(0,-19,"Cytotoxic T cell · CD8",blue);for(let i=0;i<8;i++)makeObstacle(new THREE.Vector3((i%4-1.5)*4,-.1,-2-Math.floor(i/4)*9),.82,i%2)}
- if(stage===6){place(-4,-5,"Memory B cell",gold);place(0,-11,"Memory T cell",purple);place(4,-18,"Recovered tissue",blue)}
+ if(stage===6){/* Final battle arena is built by buildFinalBattle(). */}
 }
 function makeImmuneCell(){
  const g=new THREE.Group();g.name="Player · macrophage";
@@ -364,7 +365,7 @@ function disposeStageObject(object){
 }
 function clearStage(){
  scene.children.slice().forEach(o=>{if(!baseObjects.has(o)){scene.remove(o);disposeStageObject(o)}});
- targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null;
+ targets=[];orbs=[];antibodies=[];obstacles=[];battleEnemies=[];battleActive=false;battleCooldown=0;rbc=null;insaneDetailRoot=null;
  environmentObjects=[];environmentBuiltStage=-1;insaneBuiltStage=-1;renderChunks=[];floatObjects=[];
 }
 function createInsaneDetails(){
@@ -786,6 +787,14 @@ function updateNavigationGuide(now){
  const color=campaignSide==="immune"?0x42f5c5:0xff405b;navigationLine.material.color.setHex(color);
  for(let i=0;i<navigationDots.length;i++){const t=(i/navigationDots.length+now*.00016)%1,p=curve.getPoint(t);navigationDots[i].position.copy(p);navigationDots[i].scale.setScalar(.65+.35*Math.sin(now*.008+i*1.7));navigationDots[i].material.color.setHex(color)}
 }
+function buildFinalBattle(){
+ battleActive=true;stability=100;
+ const immuneSide=campaignSide==="immune",count=difficulty==="easy"?5:difficulty==="hard"?9:7;
+ for(let i=0;i<count;i++){const x=((i%3)-1)*5.2+(Math.floor(i/3)%2)*1.4,z=-5-Math.floor(i/3)*5.2;const enemy=immuneSide?makeVirus():makeKillerTCell(new THREE.Vector3(x,0,z));if(immuneSide){enemy.position.set(x,0,z);scene.add(enemy)}enemy.userData.battleHP=immuneSide?2:3;enemy.userData.battleMaxHP=enemy.userData.battleHP;const aura=new THREE.Mesh(new THREE.TorusGeometry(1.25,.045,6,28),new THREE.MeshBasicMaterial({color:immuneSide?0xc45cff:0x55f2c1,transparent:true,opacity:.8}));aura.rotation.x=Math.PI/2;aura.position.y=-.55;enemy.add(aura);battleEnemies.push(enemy)}
+ msg(immuneSide?"FINAL BATTLE — stop the invading Virus X particles!":"FINAL BATTLE — survive the cytotoxic immune-cell assault!");
+}
+function finishBattle(won){battleActive=false;done=true;battleEnemies.forEach(e=>{if(e.parent)scene.remove(e)});battleEnemies=[];$("storyGoal").textContent=won?"Victory — the battle is over and the tissue is under control.":"Defeat — the opposing side overwhelmed the tissue.";$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");msg(won?(campaignSide==="immune"?"IMMUNE SYSTEM VICTORY — Virus X has been contained.":"VIRUS X VICTORY — the immune defenses have been overwhelmed."):"BATTLE LOST — the opposing side took control of the tissue.");try{localStorage.removeItem(saveKey)}catch(e){}}
+function attackBattleTarget(){if(!battleActive||battleCooldown>0)return;let target=null,best=14.44;for(const enemy of battleEnemies){if(!enemy.parent)continue;const d=player.position.distanceToSquared(enemy.position);if(d<best){best=d;target=enemy}}if(!target){msg("Move closer to an opponent to attack.");return}battleCooldown=.48;target.userData.battleHP--;target.scale.setScalar(target.userData.battleHP/target.userData.battleMaxHP*.12+.88);if(target.userData.battleHP<=0){scene.remove(target);battleEnemies=battleEnemies.filter(e=>e!==target);energy++;$("storyEnergy").textContent=energy;msg("Opponent defeated — "+battleEnemies.length+" remaining.");if(!battleEnemies.length)finishBattle(true)}else msg(campaignSide==="immune"?"Immune attack hit. Keep pressure on the virus!":"Viral attack hit. Keep pushing through the immune cells!")}
 function buildStage(){
  stageBuildToken++;missionStep=0;missionMarkers=[];
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
@@ -808,32 +817,7 @@ function buildStage(){
  // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  if(stage===6){
-  const choices=[["Neutralizing antibodies",new THREE.Vector3(-5,0,-4),0x63d6d2],["Viral enzyme inhibitor",new THREE.Vector3(0,0,-10),0x9f82ff],["Disable all ribosomes",new THREE.Vector3(5,0,-4),0xff795e]];
-  choices.forEach(([name,pos,color])=>targets.push(marker(pos,color,.9,name)));
-  [[-3,3],[3,3],[-3,-3],[3,-3]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],-.1,p[1]),.9,i%2));
- }
- // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
- const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=campaignSide==="immune"?0:(difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
- }
-  applyGraphicsMode();updateHUD();msg((campaignSide==="immune"?"Immune mission ":"Chapter ")+(stage+1)+": "+activeChapters()[stage].name);scheduleInsaneDetails(stageBuildToken);
-}
-function nextStage(){if(stage<6){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=6;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent=campaignSide==="immune"?"Immune campaign complete — you detected, contained and remembered Virus X.":"Campaign complete — you connected cell biology, specialized cells, immunity and treatment.";msg(campaignSide==="immune"?"IMMUNE SYSTEM VICTORY — the outbreak was contained and immune memory formed.":"STORY COMPLETE — you completed the Virus X scientific investigation.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
-function interactImmuneCampaign(p){
- const near=(obj,r=3.8)=>obj&&p.distanceTo(obj.position)<r;
- if(stage===0||stage===1||stage===3||stage===4||stage===6){
-  const target=missionMarkers[missionStep];
-  if(near(target,4.2)){
-   missionStep++;
-   const messages=[
-    ["Danger signal detected. Chemokines recruit immune cells toward infected tissue.","Macrophage reached. It can engulf microbes and coordinate local defense."],
-    ["Pattern-recognition receptor engaged. Innate sensors detect broad microbial signatures.","Viral RNA signal detected. Interferon pathways can help neighboring cells resist infection."],
-    [],["Antigen processed and displayed on MHC class II.","Helper T cell activated with antigen recognition and co-stimulation."],
-    ["B cell recognizes its matching antigen and receives helper-T-cell signals.","Plasma cell reached. Antibodies are now being secreted against the viral antigen."],
-    [],["Memory B cell located. It can rapidly differentiate after re-exposure.","Memory T cell located. It can respond more quickly to familiar antigen.","Tissue recovery reached. The acute response is resolving."]
-   ];
-   const message=messages[stage]?.[missionStep-1]||"Immune checkpoint complete.";
-   if(missionStep>=missionMarkers.length){msg(message);nextStage()}else{msg(message);updateHUD()}
-   return;
+  /* final battle arena is built after stage setup */
   }
  }
  if(stage===2||stage===5){
@@ -848,7 +832,8 @@ function interactImmuneCampaign(p){
 function interact(){
  if(done){stage=0;energy=0;infected=0;missionStep=0;$("storyNext").classList.add("hidden");try{localStorage.removeItem(saveKey)}catch(e){}buildStage();return}
  const p=player.position;
- if(campaignSide==="immune"){interactImmuneCampaign(p);return}
+ if(stage===6&&battleActive){attackBattleTarget();return}
+  if(campaignSide==="immune"){interactImmuneCampaign(p);return}
  if(stage===0){
   if(missionStep===0&&missionMarkers[0]&&p.distanceTo(missionMarkers[0].position)<3){missionStep=1;msg("Mucus crossed. In real airways, cilia sweep trapped particles toward the throat.");updateHUD();return}
   if(missionStep===1&&p.z< -12){nextStage();return}
@@ -873,6 +858,7 @@ function interact(){
 }
 function move(dt){
  if(done)return;
+ if(battleCooldown>0)battleCooldown=Math.max(0,battleCooldown-dt);
  const sy=Math.sin(yaw),cy=Math.cos(yaw);
  moveForward.set(sy,0,-cy);moveRight.set(cy,0,sy);moveDir.set(0,0,0);
  if(keys.KeyW||keys.ArrowUp)moveDir.add(moveForward);if(keys.KeyS||keys.ArrowDown)moveDir.sub(moveForward);if(keys.KeyD||keys.ArrowRight)moveDir.add(moveRight);if(keys.KeyA||keys.ArrowLeft)moveDir.sub(moveRight);
@@ -889,6 +875,7 @@ function move(dt){
  const narrow=stage===1||stage===2||stage===3;
  player.position.x=THREE.MathUtils.clamp(player.position.x,narrow?-8.5:-19,narrow?8.5:19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=0;
  let caught=false;const now=performance.now(),patrolPhase=now*.00045,hoverPhase=now*.004,px=player.position.x,pz=player.position.z;
+  if(battleActive){for(let i=0;i<battleEnemies.length;i++){const enemy=battleEnemies[i];if(!enemy.parent)continue;const dx=px-enemy.position.x,dz=pz-enemy.position.z,d=Math.hypot(dx,dz)||1,speed=(campaignSide==="immune"?2.05:2.25)*(difficulty==="hard"?1.18:difficulty==="easy"?.82:1);if(d>1.75){enemy.position.x+=dx/d*speed*dt;enemy.position.z+=dz/d*speed*dt}enemy.position.y=.12+Math.sin(now*.004+i)*.12;enemy.lookAt(px,enemy.position.y,pz);if(d<2.15){stability-=dt*(difficulty==="hard"?17:difficulty==="easy"?7:11);if(stability<=0)caught=true}}if(frame%8===0)updateHealthHUD()}
  for(let i=0;i<antibodies.length;i++){
   const a=antibodies[i],dx=px-a.position.x,dz=pz-a.position.z,d2=dx*dx+dz*dz;
   if(d2<441&&d2>.000001){
