@@ -17,12 +17,18 @@ let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,ta
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 const saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
+const difficultyKey="virusX_story_difficulty_v1";
+try{const savedDifficulty=localStorage.getItem(difficultyKey);if(["easy","medium","hard"].includes(savedDifficulty))difficulty=savedDifficulty}catch(e){}
 try{const savedGraphics=localStorage.getItem(graphicsKey);if(savedGraphics==="low"||savedGraphics==="high"||savedGraphics==="insane")graphicsMode=savedGraphics}catch(e){}
 const startButton=$("startStory");
-if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
+if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();openDifficulty()},{capture:true});}
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
+function openDifficulty(){const dialog=$("storyDifficultyDialog");if(dialog&&typeof dialog.showModal==="function")dialog.showModal();else chooseDifficulty(difficulty)}
+function chooseDifficulty(value){if(!["easy","medium","hard"].includes(value))return;difficulty=value;try{localStorage.setItem(difficultyKey,difficulty)}catch(e){}const dialog=$("storyDifficultyDialog");if(dialog&&dialog.open)dialog.close();show()}
+document.querySelectorAll("[data-story-difficulty]").forEach(button=>button.addEventListener("click",()=>chooseDifficulty(button.dataset.storyDifficulty)));
+const difficultyCancel=$("storyDifficultyCancel");if(difficultyCancel)difficultyCancel.addEventListener("click",()=> $("storyDifficultyDialog").close());
 function show(){root.classList.remove("hidden");root.setAttribute("aria-hidden","false");document.body.classList.add("story-open");if((navigator.maxTouchPoints||0)>0||("ontouchstart" in window)){root.classList.add("story-touch-device");const stick=$("storyJoystick"),ring=stick?.querySelector(".story-joystick-ring"),knob=$("storyJoystickKnob");if(stick){Object.assign(stick.style,{display:"block",visibility:"visible",position:"absolute",zIndex:"999",pointerEvents:"auto",touchAction:"none"});if(ring)Object.assign(ring.style,{display:"grid",visibility:"visible",border:"2px solid rgba(140,232,255,.9)",borderRadius:"50%",background:"radial-gradient(circle,rgba(24,59,85,.9),rgba(11,28,45,.95))",placeItems:"center"});if(knob)Object.assign(knob.style,{display:"block",visibility:"visible",width:"54px",height:"54px",border:"2px solid #d4faff",borderRadius:"50%",background:"linear-gradient(145deg,#64dfff,#23618d)",pointerEvents:"none"});applyMobileLayout();}}if(!started)boot();else{resize();if(renderer)renderer.setAnimationLoop(loop)}updateHUD()}
-window.startVirusXStory=show;
+window.startVirusXStory=openDifficulty;
 const keybindStorageKey="virusX_story_interact_key_v1";
 const sensitivityStorageKey="virusX_story_look_sensitivity_v1";
 let interactKey="KeyE",lookSensitivity=1,keybindCaptureActive=false;
@@ -440,7 +446,7 @@ function buildStage(){
  if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;targets.push(makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45))} // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
- const hunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeAntibody(new THREE.Vector3(spawnX,1,spawnZ)))}
+ const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeAntibody(new THREE.Vector3(spawnX,1,spawnZ)))}
  createInsaneDetails();if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);
 }
 function nextStage(){if(stage<5){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=5;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you have created the Virus X outbreak.";msg("STORY COMPLETE — You spread Virus X through the body.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
@@ -474,10 +480,10 @@ function move(dt){
  for(let i=0;i<antibodies.length;i++){
   const a=antibodies[i],dx=px-a.position.x,dz=pz-a.position.z,d2=dx*dx+dz*dz;
   if(d2<441&&d2>.000001){
-   const inv=1/Math.sqrt(d2),speed=(stage===5?4:4.3)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
+   const inv=1/Math.sqrt(d2),speed=(stage===5?4:4.3)*(difficulty==="easy"?.78:difficulty==="hard"?1.22:1)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
   }else if(d2>=441){a.position.x+=Math.sin(patrolPhase+i*2)*dt*.85}
   a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);
-  if(d2<4.2025){stability-=dt*33;if(stability<=0)caught=true}
+  const contactRadius=difficulty==="easy"?1.8:difficulty==="hard"?2.25:2.05;if(d2<contactRadius*contactRadius){stability-=dt*(difficulty==="easy"?18:difficulty==="hard"?48:33);if(stability<=0)caught=true}
  }
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
