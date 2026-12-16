@@ -213,12 +213,12 @@ function createInsaneDetails(){
   target.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});
   const model=new THREE.Group();model.userData.insaneOnly=true;target.add(model);
   // Only actual objective cells get a clear red outline and overhead pointer.
-  if(targets.includes(target)){
+  if(stage===5&&targets.includes(target)){
    const outline=new THREE.Mesh(new THREE.SphereGeometry(radius*1.52,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.9,depthTest:false,depthWrite:false}));
    outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
    const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius*1.72;pointer.renderOrder=41;target.add(pointer);
    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));stem.position.y=.34;stem.renderOrder=41;pointer.add(stem);
-   const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=.78;tip.renderOrder=42;pointer.add(tip);
+   const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=.78;tip.rotation.z=Math.PI;tip.renderOrder=42;pointer.add(tip);
   }
   const shell=add(model,new THREE.SphereGeometry(radius,64,48),cellMat,0,0,0,1,.88,1.04);
   const inner=add(model,new THREE.SphereGeometry(radius*.88,48,32),cellInner,0,0,0,.96,.86,.98);
@@ -265,7 +265,7 @@ function createInsaneDetails(){
   }
  }
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
- if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);if(targets.includes(rbc)){const outline=new THREE.Mesh(new THREE.SphereGeometry(3.35,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.9,depthTest:false,depthWrite:false}));outline.name='Objective red outline';outline.renderOrder=40;rbc.add(outline);const pointer=new THREE.Group();pointer.name='Objective red pointer';pointer.position.y=3.65;rbc.add(pointer);const pm=new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false});const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),pm);stem.position.y=.34;pointer.add(stem);const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),pm);tip.position.y=.78;pointer.add(tip)}}
+ if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);if(targets.includes(rbc)){const outline=new THREE.Mesh(new THREE.SphereGeometry(3.35,24,18),new THREE.MeshBasicMaterial({color:0xff2638,wireframe:true,transparent:true,opacity:.9,depthTest:false,depthWrite:false}));outline.name='Objective red outline';outline.renderOrder=40;rbc.add(outline);const pointer=new THREE.Group();pointer.name='Objective red pointer';pointer.position.y=3.65;rbc.add(pointer);const pm=new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false});const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),pm);stem.position.y=.34;pointer.add(stem);const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),pm);tip.position.y=.78;tip.rotation.z=Math.PI;pointer.add(tip)}}
  root.visible=graphicsMode==="insane";
 }
 function applyStageEnvironment(){
