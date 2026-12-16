@@ -14,6 +14,36 @@ const chapters=[
  {name:"Outbreak",tag:"06 / TISSUE SPREAD",title:"Infect different specialized cells",desc:"Virus X reaches tissues and attempts to infect cells with compatible entry receptors. Encounter ciliated airway cells, neurons, muscle cells and immune cells while killer T cells and antibodies respond.",goal:"Infect five target cells while avoiding immune defenses.",hint:"Different cell types have different jobs and adaptations. Infection is not automatic: receptor compatibility and immune defenses matter."},
  {name:"The Scientist's Counterattack",tag:"07 / SCIENCE CHALLENGE",title:"Design a two-part treatment",desc:"Scientists compare strategies. Neutralizing antibodies can block viral attachment; a selective antiviral can inhibit a virus-specific replication enzyme. Shutting down every human ribosome would also harm healthy cells.",goal:"Choose a safe entry-blocking strategy and a selective antiviral strategy.",hint:"Complete both scientifically supported choices. Avoid treatments that disable essential machinery in every healthy cell."}
 ];
+const immuneChapters=[
+{name:"The Alarm",tag:"IMMUNE 01 / SENTINEL",title:"Detect the first sign of invasion",desc:"You are a tissue-resident macrophage. Viral particles cross the airway barrier and damaged cells release alarm signals. Follow the danger signal to the site of infection.",goal:"Follow the inflammatory signal, then reach the resident macrophage checkpoint.",hint:"Cytokines and chemokines recruit and coordinate immune cells."},
+{name:"Pattern Recognition",tag:"IMMUNE 02 / INNATE DEFENSE",title:"Recognize a pathogen signature",desc:"Innate immune receptors recognize common molecular patterns from microbes. Your macrophage detects viral material and begins an antiviral response.",goal:"Inspect the pattern-recognition receptor, then identify the viral signal.",hint:"Pattern-recognition receptors detect broad pathogen-associated patterns, not one unique virus like an antibody."},
+{name:"Engulf & Digest",tag:"IMMUNE 03 / PHAGOCYTOSIS",title:"Capture viral particles",desc:"Extend pseudopodia around extracellular viral particles. A phagosome forms and can fuse with lysosomes, whose enzymes break down captured material.",goal:"Engulf three viral particles.",hint:"Macrophages and neutrophils engulf microbes. Phagocytosis differs from a virus entering a host cell to replicate."},
+{name:"Raise the Alarm",tag:"IMMUNE 04 / ANTIGEN PRESENTATION",title:"Present evidence to a helper T cell",desc:"After processing captured material, an antigen-presenting cell displays peptide fragments on MHC class II. A matching helper T cell can activate with the right co-stimulation.",goal:"Visit the antigen-presenting cell, then activate the matching helper T cell.",hint:"Antigen presentation lets adaptive immune cells inspect pathogen fragments. T-cell activation also requires co-stimulatory signals."},
+{name:"Build the Antibody Response",tag:"IMMUNE 05 / B CELL",title:"Activate B cells and make antibodies",desc:"A matching B cell receives antigen and helper-T-cell signals, then proliferates and differentiates. Plasma cells secrete antibodies that bind viral antigens.",goal:"Find the activated B cell, then reach the plasma-cell response.",hint:"Antibodies can neutralize viruses, block attachment, and tag particles for clearance. B cells can also form memory cells."},
+{name:"Target Infected Cells",tag:"IMMUNE 06 / CYTOTOXIC T CELL",title:"Stop virus production inside cells",desc:"Some infected cells display viral peptides on MHC class I. Cytotoxic CD8 T cells recognize the peptide-MHC complex and trigger infected cells to undergo apoptosis.",goal:"Identify and clear three infected cells.",hint:"Cytotoxic T cells kill infected host cells; they do not simply eat free virus particles. Perforin and granzymes help trigger apoptosis."},
+{name:"Immunological Memory",tag:"IMMUNE 07 / RESOLUTION",title:"Resolve the infection and remember it",desc:"As viral load falls, inflammatory signals subside and most short-lived effector cells die off. Memory B and T cells remain, enabling a faster response if the same pathogen returns.",goal:"Visit the memory B cell, memory T cell, and tissue-recovery checkpoint.",hint:"Immune memory is specific. A later response can be faster and stronger, but protection is not always lifelong or complete."}
+];
+const immuneMissionPlans=[
+["Follow the danger signal","Reach the resident macrophage checkpoint"],
+["Inspect the pattern-recognition receptor","Identify the viral molecular signal"],
+["Engulf viral particle 1/3","Engulf viral particle 2/3","Engulf viral particle 3/3"],
+["Visit the antigen-presenting cell","Activate the matching helper T cell"],
+["Find the activated B cell","Reach the plasma-cell antibody response"],
+["Clear infected cell 1/3","Clear infected cell 2/3","Clear infected cell 3/3"],
+["Visit the memory B cell","Visit the memory T cell","Reach the recovery checkpoint"]
+];
+const immuneScienceBriefs=[
+["INNATE IMMUNITY & CYTOKINES","Macrophages are tissue-resident phagocytes and sentinels. Cytokines and chemokines coordinate local inflammation and recruit other immune cells. Innate immunity acts quickly and recognizes broad classes of danger."],
+["PATTERN-RECOGNITION RECEPTORS","Toll-like receptors and RIG-I-like receptors detect conserved microbial molecules or viral nucleic acids. This can trigger interferon and other antiviral programs that help neighboring cells resist infection."],
+["PHAGOCYTOSIS & LYSOSOMES","A phagocyte surrounds a particle with its membrane, forming a phagosome. Fusion with lysosomes exposes captured material to acidic conditions and digestive enzymes. Some viruses evade or disrupt these pathways."],
+["ANTIGEN PRESENTATION","Antigen-presenting cells process proteins into peptides. MHC class II presents peptides to CD4 helper T cells; co-stimulation and cytokines help determine activation. MHC class I presents intracellular peptides to CD8 T cells."],
+["B CELLS & ANTIBODIES","Activated B cells can become plasma cells that secrete antibodies. Antibodies bind specific antigens and may neutralize viruses, promote phagocytosis, or activate complement. Memory B cells can persist after infection."],
+["CYTOTOXIC T CELLS","CD8 cytotoxic T cells inspect peptide-MHC I complexes on host cells. When they recognize an infected cell, they can release perforin and granzymes to trigger apoptosis, limiting production of new virus particles."],
+["IMMUNE MEMORY & RESOLUTION","Regulatory signals help inflammation resolve and limit collateral tissue damage. Memory B and T cells remain after many infections and can mount a quicker response to a familiar pathogen."]
+];
+function activeChapters(){return campaignSide==="immune"?immuneChapters:chapters}
+function activeMissionPlans(){return campaignSide==="immune"?immuneMissionPlans:missionPlans}
+function activeScienceBriefs(){return campaignSide==="immune"?immuneScienceBriefs:scienceBriefs}
 const missionPlans=[
  ["Pass the mucus barrier","Reach the throat and enter the airway"],
  ["Identify a compatible cell-surface receptor","Bind the membrane entry site"],
@@ -35,7 +65,7 @@ const scienceBriefs=[
 let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",cameraMode="first",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1,renderChunks=[],missionStep=0,missionMarkers=[];
-const saveKey="virusX_story_progress_v1";
+let campaignSide="virus";let saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
 const cameraKey="virusX_story_camera_mode_v1";
 const difficultyKey="virusX_story_difficulty_v1";
@@ -46,7 +76,7 @@ const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();openDifficulty()},{capture:true});}
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(6,Math.max(0,saved.stage||0));}catch(e){}
 function openDifficulty(){const dialog=$("storyDifficultyDialog");if(dialog&&typeof dialog.showModal==="function")dialog.showModal();else chooseDifficulty(difficulty)}
-function chooseDifficulty(value){if(!["easy","medium","hard"].includes(value))return;difficulty=value;try{localStorage.setItem(difficultyKey,difficulty)}catch(e){}const dialog=$("storyDifficultyDialog");if(dialog&&dialog.open)dialog.close();show()}
+function chooseDifficulty(value){if(!["easy","medium","hard"].includes(value))return;difficulty=value;campaignSide=$("storyCampaignSide")?.value==="immune"?"immune":"virus";saveKey=campaignSide==="immune"?"virusX_story_immune_progress_v1":"virusX_story_progress_v1";try{localStorage.setItem(difficultyKey,difficulty)}catch(e){}try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(6,Math.max(0,saved.stage||0))}catch(e){stage=0}const dialog=$("storyDifficultyDialog");if(dialog&&dialog.open)dialog.close();if(campaignSide==="immune"&&scene&&started){if(player)scene.remove(player);makePlayer();player.position.set(0,0,10)}show()}
 const difficultyDialog=$("storyDifficultyDialog");
 function handleDifficultyChoice(event){
  const button=event.currentTarget;
@@ -171,10 +201,10 @@ $("storyGraphicsHigh").addEventListener("click",()=>setGraphicsMode("high"));
 $("storyGraphicsInsane").addEventListener("click",()=>setGraphicsMode("insane"));
 const cameraToggle=$("storyCameraToggle");if(cameraToggle)cameraToggle.addEventListener("click",()=>setCameraMode(cameraMode==="first"?"third":"first"));
 function updateHUD(){
- const c=chapters[stage],plan=missionPlans[stage]||[],objective=plan[missionStep]||c.goal,brief=scienceBriefs[stage]||["FIELD NOTES",c.desc];
+ const chapterSet=activeChapters(),planSet=activeMissionPlans(),briefSet=activeScienceBriefs(),c=chapterSet[stage],plan=planSet[stage]||[],objective=plan[missionStep]||c.goal,brief=briefSet[stage]||["FIELD NOTES",c.desc];
  $("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;updateHealthHUD();$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=objective;$("storyHint").textContent=c.hint;
- $("storyProgress").style.width=((stage+missionStep/Math.max(1,plan.length))/chapters.length*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
- $("storyChapterCount").textContent=(stage+1)+" / "+chapters.length;
+ $("storyProgress").style.width=((stage+missionStep/Math.max(1,plan.length))/chapterSet.length*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
+ $("storyChapterCount").textContent=(stage+1)+" / "+chapterSet.length;
  const scienceTitle=$("storyScienceTitle"),scienceText=$("storyScienceText");if(scienceTitle)scienceTitle.textContent=brief[0];if(scienceText)scienceText.textContent=brief[1];const brandSmall=root.querySelector(".story-brand small");if(brandSmall)brandSmall.textContent=campaignSide==="immune"?"IMMUNE SYSTEM CAMPAIGN":"VIRUS INVASION CAMPAIGN";
 }
 function boot(){
@@ -213,7 +243,29 @@ function makeVirus(){
  genome.scale.set(.9,.8,.9);genome.userData.lowDetail=true;group.add(genome);
  return group;
 }
-function makePlayer(){player=makeVirus();player.position.set(0,0,10);scene.add(player);playerGlow=new THREE.PointLight(0xa45cff,4,8);player.add(playerGlow)}
+function buildImmuneStage(){
+ const blue=0x72e8d5,gold=0xffd27a,red=0xf36b7f,purple=0xb69aff;
+ const place=(x,z,label,color=blue)=>{const m=marker(new THREE.Vector3(x,0,z),color,.82,label);missionMarkers.push(m);return m};
+ if(stage===0){place(-3,-5,"Inflammatory signal",gold);place(3,-14,"Resident macrophage",blue);for(let i=0;i<8;i++)targets.push(marker(new THREE.Vector3((i%4-1.5)*3.3,.5,-2-Math.floor(i/4)*5),red,.28,"Viral particle"))}
+ if(stage===1){place(-4,-4,"Pattern-recognition receptor",purple);place(3,-13,"Viral RNA signal",red);for(let i=0;i<8;i++)makeObstacle(new THREE.Vector3((i%4-1.5)*4,-.1,-3-Math.floor(i/4)*8),.9,i%2)}
+ if(stage===2){for(let i=0;i<3;i++)targets.push(marker(new THREE.Vector3((i-1)*4,0,-5-i*4),red,.7,"Virus particle "+(i+1)));place(0,-17,"Phagosome / lysosome",gold)}
+ if(stage===3){place(-3,-5,"Antigen-presenting cell",blue);place(3,-14,"Helper T cell · CD4",purple);for(let i=0;i<7;i++)makeObstacle(new THREE.Vector3((i%3-1)*4,-.1,-2-Math.floor(i/3)*5),.9,i%2)}
+ if(stage===4){place(-3,-5,"Activated B cell",gold);place(3,-14,"Plasma cell",purple);for(let i=0;i<12;i++){const a=i/12*Math.PI*2,ab=marker(new THREE.Vector3(Math.cos(a)*6,1.1,-10+Math.sin(a)*4),gold,.22,"Antibody");ab.userData.float=true;floatObjects.push(ab)}}
+ if(stage===5){for(let i=0;i<3;i++){const cell=makeCell(new THREE.Vector3((i-1)*5,-.2,-5-i*5),0x9a536f,1.6);targets.push(cell);addTargetName(cell,"Infected host cell "+(i+1),2.2)}place(0,-19,"Cytotoxic T cell · CD8",blue);for(let i=0;i<8;i++)makeObstacle(new THREE.Vector3((i%4-1.5)*4,-.1,-2-Math.floor(i/4)*9),.82,i%2)}
+ if(stage===6){place(-4,-5,"Memory B cell",gold);place(0,-11,"Memory T cell",purple);place(4,-18,"Recovered tissue",blue)}
+}
+function makeImmuneCell(){
+ const g=new THREE.Group();g.name="Player · macrophage";
+ const membrane=new THREE.MeshPhysicalMaterial({color:0x75c9ad,roughness:.3,clearcoat:.8,clearcoatRoughness:.2});
+ const nucleusMat=new THREE.MeshPhysicalMaterial({color:0x4a4a9b,roughness:.28,clearcoat:.65});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.72,24,18),membrane);body.scale.set(1.12,.92,1);g.add(body);
+ const nucleus=new THREE.Mesh(new THREE.SphereGeometry(.38,20,16),nucleusMat);nucleus.scale.set(1.1,.8,1);nucleus.position.set(.08,.05,.1);g.add(nucleus);
+ const granuleMat=new THREE.MeshPhysicalMaterial({color:0xe5a66c,roughness:.34,clearcoat:.55});
+ for(let i=0;i<20;i++){const y=1-2*(i+.5)/20,r=Math.sqrt(1-y*y),a=i*2.39996323,d=new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r),micro=new THREE.Mesh(new THREE.ConeGeometry(.045,.22,6),membrane);micro.position.copy(d.clone().multiplyScalar(.82));micro.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);g.add(micro)}
+ for(let i=0;i<8;i++){const granule=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),granuleMat),a=i*2.39996323;granule.position.set(Math.cos(a)*.42,Math.sin(a)*.32,.2+Math.sin(a)*.16);g.add(granule)}
+ return g;
+}
+function makePlayer(){player=campaignSide==="immune"?makeImmuneCell():makeVirus();player.position.set(0,0,10);scene.add(player);playerGlow=new THREE.PointLight(campaignSide==="immune"?0x6ce7bb:0xa45cff,4,8);player.add(playerGlow)}
 function makeCell(pos,color=0x1c8192,size=2.3){
  const group=new THREE.Group();
  const membraneMat=new THREE.MeshPhongMaterial({color,transparent:true,opacity:.32,shininess:38,side:THREE.DoubleSide,depthWrite:false});
@@ -626,7 +678,7 @@ function addEarlyRoundGuide(target,radius){
 function buildStage(){
  stageBuildToken++;missionStep=0;missionMarkers=[];
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
- if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}missionMarkers.push(marker(new THREE.Vector3(0,0,-7),0x78e9d4,.82,"Mucus barrier"));targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0,"Throat cell"))}
+ if(campaignSide==="immune"){buildImmuneStage()}else if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}missionMarkers.push(marker(new THREE.Vector3(0,0,-7),0x78e9d4,.82,"Mucus barrier"));targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0,"Throat cell"))}
  if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));missionMarkers.push(marker(new THREE.Vector3(-4,0,-1),0xffc86b,.72,"Matching receptor"));missionMarkers.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8,"Membrane entry"));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8,"Cell membrane"));[[-5.5,6.5],[0,6.5],[5.5,6.5],[-5.5,3.2],[2.5,3.2],[7,3.2],[-5.5,0],[0,0],[5.5,0],[-5.5,-2.1],[2.5,-2.1],[7,-2.1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%5===0?1.45:1.25,i%2))}
  if(stage===2){missionMarkers.push(marker(new THREE.Vector3(0,0,-1),0x65d9ce,.72,"Cytoplasm"));[[-5.5,7], [0,7],[5.5,7],[-5.5,4],[2.5,4],[7,4],[-5.5,1],[0,1],[5.5,1],[-5.5,-2],[2.5,-2],[7,-2]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%4===0?.25:-.1,p[1]),i%4===0?1.5:1.3,i%2));const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,16,12),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7,"Nucleus"))}
  if(stage===3){const organelles=[["Mitochondrion",0x65e8ff],["Vacuole / vesicle",0xffa24b],["Ribosome",0x9f82ff],["Cytoplasm",0x7bd6a0],["Assembly site",0xffd16b]];for(let i=0;i<organelles.length;i++){const p=new THREE.Vector3((i%2?1:-1)*4,0,-3-Math.floor(i/2)*6);orbs.push(marker(p,organelles[i][1],.72,organelles[i][0]))}[[ -6,7],[-1,7],[4,7],[7,4],[-3,4],[2,4],[-6,1],[-1,1],[4,1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.25:-.1,p[1]),i%3===0?1.55:1.35,i%2))} // Chapter 4: staggered protein-debris maze before the resource chamber.
@@ -649,13 +701,41 @@ function buildStage(){
   [[-3,3],[3,3],[-3,-3],[3,-3]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],-.1,p[1]),.9,i%2));
  }
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
- const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
- if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg("Chapter "+(stage+1)+": "+chapters[stage].name);scheduleInsaneDetails(stageBuildToken);
+ const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=campaignSide==="immune"?0:(difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
+ if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg((campaignSide==="immune"?"Immune mission ":"Chapter ")+(stage+1)+": "+activeChapters()[stage].name);scheduleInsaneDetails(stageBuildToken);
 }
-function nextStage(){if(stage<6){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=6;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent="Campaign complete — you connected cell biology, specialized cells, immunity and treatment.";msg("STORY COMPLETE — you completed the Virus X scientific investigation.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
+function nextStage(){if(stage<6){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=6;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent=campaignSide==="immune"?"Immune campaign complete — you detected, contained and remembered Virus X.":"Campaign complete — you connected cell biology, specialized cells, immunity and treatment.";msg(campaignSide==="immune"?"IMMUNE SYSTEM VICTORY — the outbreak was contained and immune memory formed.":"STORY COMPLETE — you completed the Virus X scientific investigation.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
+function interactImmuneCampaign(p){
+ const near=(obj,r=3.8)=>obj&&p.distanceTo(obj.position)<r;
+ if(stage===0||stage===1||stage===3||stage===4||stage===6){
+  const target=missionMarkers[missionStep];
+  if(near(target,4.2)){
+   missionStep++;
+   const messages=[
+    ["Danger signal detected. Chemokines recruit immune cells toward infected tissue.","Macrophage reached. It can engulf microbes and coordinate local defense."],
+    ["Pattern-recognition receptor engaged. Innate sensors detect broad microbial signatures.","Viral RNA signal detected. Interferon pathways can help neighboring cells resist infection."],
+    [],["Antigen processed and displayed on MHC class II.","Helper T cell activated with antigen recognition and co-stimulation."],
+    ["B cell recognizes its matching antigen and receives helper-T-cell signals.","Plasma cell reached. Antibodies are now being secreted against the viral antigen."],
+    [],["Memory B cell located. It can rapidly differentiate after re-exposure.","Memory T cell located. It can respond more quickly to familiar antigen.","Tissue recovery reached. The acute response is resolving."]
+   ];
+   const message=messages[stage]?.[missionStep-1]||"Immune checkpoint complete.";
+   if(missionStep>=missionMarkers.length){msg(message);nextStage()}else{msg(message);updateHUD()}
+   return;
+  }
+ }
+ if(stage===2||stage===5){
+  const target=targets.find(o=>near(o,3.8));
+  if(target){scene.remove(target);targets=targets.filter(o=>o!==target);energy++;missionStep=energy;
+   msg(stage===2?"Particle engulfed. The phagosome can fuse with a lysosome for enzymatic digestion.":"Infected cell cleared. Cytotoxic T cells can trigger apoptosis using perforin and granzymes.");
+   if(energy>=3)nextStage();else updateHUD();return;
+  }
+ }
+ msg("Move closer to the highlighted immune-system target.");
+}
 function interact(){
- if(done){stage=0;energy=0;infected=0;missionStep=0;$("storyNext").classList.add("hidden");buildStage();return}
+ if(done){stage=0;energy=0;infected=0;missionStep=0;$("storyNext").classList.add("hidden");try{localStorage.removeItem(saveKey)}catch(e){}buildStage();return}
  const p=player.position;
+ if(campaignSide==="immune"){interactImmuneCampaign(p);return}
  if(stage===0){
   if(missionStep===0&&missionMarkers[0]&&p.distanceTo(missionMarkers[0].position)<3){missionStep=1;msg("Mucus crossed. In real airways, cilia sweep trapped particles toward the throat.");updateHUD();return}
   if(missionStep===1&&p.z< -12){nextStage();return}
