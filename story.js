@@ -13,14 +13,16 @@ const chapters=[
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming killer T cells. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid killer T cells.",hint:"Move close to a target cell and press E. Killer T cells drain your stability on contact."}
 ];
-let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
+let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",cameraMode="first",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1;
 const saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
+const cameraKey="virusX_story_camera_mode_v1";
 const difficultyKey="virusX_story_difficulty_v1";
 try{const savedDifficulty=localStorage.getItem(difficultyKey);if(["easy","medium","hard"].includes(savedDifficulty))difficulty=savedDifficulty}catch(e){}
 try{const savedGraphics=localStorage.getItem(graphicsKey);if(savedGraphics==="low"||savedGraphics==="high"||savedGraphics==="insane")graphicsMode=savedGraphics}catch(e){}
+try{const savedCamera=localStorage.getItem(cameraKey);if(savedCamera==="third")cameraMode="third"}catch(e){}
 const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();openDifficulty()},{capture:true});}
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
@@ -106,6 +108,8 @@ function updateHealthHUD(){
  const health=$("storyHealth");if(health)health.classList.toggle("low",value<=30);
 }
 function updateGraphicsUI(){for(const [id,mode] of [["storyGraphicsLow","low"],["storyGraphicsHigh","high"],["storyGraphicsInsane","insane"]]){const el=$(id);if(el){el.classList.toggle("active",graphicsMode===mode);el.setAttribute("aria-pressed",String(graphicsMode===mode))}}}
+function updateCameraUI(){const button=$("storyCameraToggle");if(!button)return;button.textContent=cameraMode==="third"?"3rd Person":"1st Person";button.setAttribute("aria-pressed",String(cameraMode==="third"));button.title=cameraMode==="third"?"Switch to first-person camera":"Switch to third-person camera";}
+function setCameraMode(mode){if(mode!=="first"&&mode!=="third")return;cameraMode=mode;try{localStorage.setItem(cameraKey,mode)}catch(e){}updateCameraUI();msg(mode==="third"?"Third-person camera enabled.":"First-person camera enabled.");}
 function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
  if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,insane?.034:.026)}
@@ -126,6 +130,7 @@ function setGraphicsMode(mode){
 $("storyGraphicsLow").addEventListener("click",()=>setGraphicsMode("low"));
 $("storyGraphicsHigh").addEventListener("click",()=>setGraphicsMode("high"));
 $("storyGraphicsInsane").addEventListener("click",()=>setGraphicsMode("insane"));
+const cameraToggle=$("storyCameraToggle");if(cameraToggle)cameraToggle.addEventListener("click",()=>setCameraMode(cameraMode==="first"?"third":"first"));
 function updateHUD(){
  const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;updateHealthHUD();$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
  $("storyProgress").style.width=((stage)/6*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
@@ -144,7 +149,7 @@ function boot(){
  const purple=new THREE.PointLight(0x9b55ff,36,35);purple.position.set(4,5,-4);scene.add(purple);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x102b3a,roughness:.9,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
  for(let i=0;i<24;i++){const g=new THREE.SphereGeometry(.08+Math.random()*.17,6,5),m=new THREE.MeshStandardMaterial({color:[0x1b6375,0x3b2c77,0x176b65][i%3],emissive:0x071b31,roughness:.65});const p=new THREE.Mesh(g,m);p.userData.backgroundDecoration=true;p.position.set((Math.random()-.5)*42,Math.random()*12-1,(Math.random()-.5)*55);scene.add(p)}
- makePlayer();baseObjects=new Set(scene.children);buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();updateGraphicsUI();
+ makePlayer();baseObjects=new Set(scene.children);buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();updateGraphicsUI();updateCameraUI();
  }catch(e){console.error(e);msg("Could not start the 3D scene on this device.");}
 }
 function makeVirus(){
@@ -585,7 +590,7 @@ function move(dt){
 function loop(){
  if(!renderer||root.classList.contains("hidden"))return;
  const dt=Math.min(clock.getDelta(),.04);move(dt);
- camera.position.set(player.position.x,player.position.y+1.05,player.position.z);const cp=Math.cos(pitch);cameraForward.set(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);cameraTarget.copy(camera.position).add(cameraForward);camera.lookAt(cameraTarget);
+ const cp=Math.cos(pitch);cameraForward.set(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);if(cameraMode==="third"){camera.position.set(player.position.x,player.position.y+1.05,player.position.z).addScaledVector(cameraForward,-5.5);cameraTarget.copy(player.position).setY(player.position.y+1.05).addScaledVector(cameraForward,1.2)}else{camera.position.set(player.position.x,player.position.y+1.05,player.position.z);cameraTarget.copy(camera.position).add(cameraForward)}camera.lookAt(cameraTarget);
  const now=performance.now();for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
