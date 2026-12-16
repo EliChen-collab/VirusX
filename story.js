@@ -299,15 +299,6 @@ function createInsaneDetails(){
   const radius=first.geometry.parameters.radius||2.3;
   target.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});
   const model=new THREE.Group();model.userData.insaneOnly=true;target.add(model);
-  // Only actual objective cells get a clear red outline and overhead pointer.
-  if(stage===5&&targets.includes(target)){
-   const outline=new THREE.Mesh(new THREE.TorusGeometry(radius*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
-   outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
-   const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius*1.72;pointer.renderOrder=41;target.add(pointer);
-   const pathLength=radius*.8+.57;const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,pathLength,8),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));pathway.name="Red target pathway";pathway.position.y=(.57-radius*.8)/2;pathway.renderOrder=40;pointer.add(pathway);
-   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));stem.position.y=.34;stem.renderOrder=41;pointer.add(stem);
-   const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=.78;tip.rotation.z=Math.PI;tip.renderOrder=42;pointer.add(tip);
-  }
   const shell=add(model,new THREE.SphereGeometry(radius,64,48),cellMat,0,0,0,1,.88,1.04);
   const inner=add(model,new THREE.SphereGeometry(radius*.88,48,32),cellInner,0,0,0,.96,.86,.98);
   // Irregular microvilli and membrane glycoprotein complexes.
@@ -522,13 +513,8 @@ function applyStageEnvironment(){
 }
 function addEarlyRoundGuide(target,radius){
  if(!target)return;
- const red=new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.9,depthTest:false,depthWrite:false});
  const outline=new THREE.Mesh(new THREE.TorusGeometry(radius*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
  outline.name="Objective red outline";outline.renderOrder=40;target.add(outline);
- const pointer=new THREE.Group();pointer.name="Objective red pointer";pointer.position.y=radius+2.45;pointer.renderOrder=41;target.add(pointer);
- const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.05,8),red);pathway.name="Red target pathway";pathway.position.y=-1.12;pathway.renderOrder=40;pointer.add(pathway);
- const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.36,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));stem.position.y=-1.78;stem.renderOrder=41;pointer.add(stem);
- const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false}));tip.position.y=-2.13;tip.rotation.z=Math.PI;tip.renderOrder=42;pointer.add(tip);
 }
 function buildStage(){
  stageBuildToken++;
@@ -538,7 +524,7 @@ function buildStage(){
  if(stage===2){[[-5.5,7], [0,7],[5.5,7],[-5.5,4],[2.5,4],[7,4],[-5.5,1],[0,1],[5.5,1],[-5.5,-2],[2.5,-2],[7,-2]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%4===0?.25:-.1,p[1]),i%4===0?1.5:1.3,i%2));const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,16,12),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7,"Nucleus"))}
  if(stage===3){for(let i=0;i<3;i++){const p=new THREE.Vector3((i-1)*5,0,-4-Math.sin(i)*3);orbs.push(marker(p,i===1?0x65e8ff:0xffa24b,.72,i===1?"Mitochondria":"Vacuole"))}[[ -6,7],[-1,7],[4,7],[7,4],[-3,4],[2,4],[-6,1],[-1,1],[4,1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.25:-.1,p[1]),i%3===0?1.55:1.35,i%2))} // Chapter 4: staggered protein-debris maze before the resource chamber.
  if(stage===4){rbc=new THREE.Group();const profile=[];for(let i=0;i<=12;i++){const r=2.2*i/12;const y=.32*(1-Math.pow(r/2.2,2))-.19*Math.exp(-Math.pow(r/.72,2));profile.push(new THREE.Vector2(r,y))}const disc=new THREE.Mesh(new THREE.LatheGeometry(profile,28),new THREE.MeshPhongMaterial({color:0xb92743,shininess:22,roughness:.48,side:THREE.DoubleSide}));disc.rotation.x=Math.PI/2;rbc.add(disc);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.88,.12,5,28),new THREE.MeshPhongMaterial({color:0xe65a69,shininess:28}));rbc.add(rim);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);addTargetName(rbc,"Red blood cell",3.0);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
- if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;const bodyCell=makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45);targets.push(bodyCell);addTargetName(bodyCell,"Body cell",2.45)} // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
+ if(stage===5){for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;const bodyCell=makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45);targets.push(bodyCell);addTargetName(bodyCell,"Body cell",2.45);const outline=new THREE.Mesh(new THREE.TorusGeometry(1.45*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));outline.name="Objective red outline";outline.renderOrder=40;bodyCell.add(outline)} // Final-round obstacle course: staggered tissue-debris pillars leave winding but navigable gaps between target cells.
  [[-5,5],[1,5],[7,1],[-7,0],[-1,-2],[5,-3],[-5,-8],[1,-9],[7,-11],[-2,-13]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%3===0?1.35:1.15,i%2))}
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
  const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount;for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
