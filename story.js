@@ -15,7 +15,7 @@ const chapters=[
 ];
 let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",cameraMode="first",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
-let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1;
+let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1,renderChunks=[];
 const saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
 const cameraKey="virusX_story_camera_mode_v1";
@@ -110,13 +110,19 @@ function updateHealthHUD(){
 function updateGraphicsUI(){for(const [id,mode] of [["storyGraphicsLow","low"],["storyGraphicsHigh","high"],["storyGraphicsInsane","insane"]]){const el=$(id);if(el){el.classList.toggle("active",graphicsMode===mode);el.setAttribute("aria-pressed",String(graphicsMode===mode))}}}
 function updateCameraUI(){const button=$("storyCameraToggle");if(!button)return;button.textContent=cameraMode==="third"?"3rd Person":"1st Person";button.setAttribute("aria-pressed",String(cameraMode==="third"));button.title=cameraMode==="third"?"Switch to first-person camera":"Switch to third-person camera";}
 function setCameraMode(mode){if(mode!=="first"&&mode!=="third")return;cameraMode=mode;try{localStorage.setItem(cameraKey,mode)}catch(e){}updateCameraUI();msg(mode==="third"?"Third-person camera enabled.":"First-person camera enabled.");}
+function makeRenderChunks(parent,objects,chunkSize=12){
+ const buckets=new Map();
+ for(const object of objects){if(!object||!object.parent)continue;const z=object.position?object.position.z:0,key=Math.floor(z/chunkSize);if(!buckets.has(key)){const group=new THREE.Group();group.name="Map chunk "+key;group.userData.mapChunk=true;group.userData.chunkCenterZ=(key+.5)*chunkSize;parent.add(group);buckets.set(key,group)}buckets.get(key).add(object)}
+ return [...buckets.values()];
+}
+function updateRenderChunks(){if(!player||!renderChunks.length)return;const z=player.position.z,range=25;for(const chunk of renderChunks)chunk.visible=Math.abs(chunk.userData.chunkCenterZ-z)<=range+6}
 function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
- if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,insane?.034:.026)}
+ if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=new THREE.FogExp2(stageFog,low?.052:insane?.034:.026)}
  for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
  if(scene){const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);if(floor)floor.visible=!insane;}
  if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.insaneReplacementOriginal)obj.visible=!insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.insaneReplacementOriginal)child.visible=!insane;if(child.userData&&child.userData.insaneOnly)child.visible=insane;if(child.userData&&child.userData.lowDetail)child.visible=graphicsMode==="high";if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
- if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
+ if(renderer){renderer.setPixelRatio(low?.62:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
  updateGraphicsUI();
 }
 function setGraphicsMode(mode){
@@ -270,7 +276,7 @@ function disposeStageObject(object){
 function clearStage(){
  scene.children.slice().forEach(o=>{if(!baseObjects.has(o)){scene.remove(o);disposeStageObject(o)}});
  targets=[];orbs=[];antibodies=[];obstacles=[];rbc=null;insaneDetailRoot=null;
- environmentObjects=[];environmentBuiltStage=-1;insaneBuiltStage=-1;floatObjects=[];
+ environmentObjects=[];environmentBuiltStage=-1;insaneBuiltStage=-1;renderChunks=[];floatObjects=[];
 }
 function createInsaneDetails(){
  // Insane is a separate art direction: hide the stylized scene dressing and build a new
@@ -345,7 +351,7 @@ function createInsaneDetails(){
  }
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
  if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);if(stage===4&&targets.includes(rbc)){const outline=new THREE.Mesh(new THREE.TorusGeometry(3.75,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));outline.name='Objective red outline';outline.renderOrder=40;rbc.add(outline);const pointer=new THREE.Group();pointer.name='Objective red pointer';pointer.position.y=3.65;rbc.add(pointer);const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.55,8),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));pathway.name='Red target pathway';pathway.position.y=-1.845;pathway.renderOrder=40;pointer.add(pathway);const pm=new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false});const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),pm);stem.position.y=.34;pointer.add(stem);const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),pm);tip.position.y=.78;tip.rotation.z=Math.PI;pointer.add(tip)}}
- root.visible=graphicsMode==="insane";insaneBuiltStage=stage;
+ const insaneChunks=makeRenderChunks(root,root.children.slice());renderChunks=renderChunks.concat(insaneChunks);root.visible=graphicsMode==="insane";insaneBuiltStage=stage;
 }
 function scheduleInsaneDetails(token=stageBuildToken){
  if(graphicsMode!=="insane"||insaneBuiltStage===stage)return;
@@ -364,7 +370,7 @@ function applyStageEnvironment(){
   {bg:0x260d19,fog:0x4b1727,floor:0x351522,light:0xff8c9c,accent:0xff526f},
   {bg:0x071b2a,fog:0x12384c,floor:0x0d2b3b,light:0x78d9ed,accent:0x45c7e8}
  ];
- const p=palettes[stage];stageBackground=p.bg;stageFog=p.fog;scene.background.setHex(graphicsMode==="low"?0x07111c:p.bg);if(graphicsMode==="low")scene.fog=null;else scene.fog=new THREE.FogExp2(p.fog,.026);const envStart=scene.children.length;
+ const p=palettes[stage];stageBackground=p.bg;stageFog=p.fog;scene.background.setHex(p.bg);scene.fog=new THREE.FogExp2(p.fog,graphicsMode==="low"?.052:.026);const envStart=scene.children.length;
  const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);
  if(floor){floor.material.color.setHex(p.floor);floor.visible=graphicsMode!=="insane";}
  scene.children.filter(o=>o.isLight&&o.type==="DirectionalLight").forEach(o=>o.color.setHex(p.light));
@@ -508,7 +514,7 @@ function applyStageEnvironment(){
   const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
   tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
  }
- environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=true;
+ environmentObjects=scene.children.slice(envStart);renderChunks=makeRenderChunks(scene,environmentObjects);environmentObjects=renderChunks;for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=true;
  environmentBuiltStage=stage;
 }
 function addEarlyRoundGuide(target,radius){
@@ -578,7 +584,7 @@ function loop(){
  if(!renderer||root.classList.contains("hidden"))return;
  const dt=Math.min(clock.getDelta(),.04);move(dt);
  const cp=Math.cos(pitch);cameraForward.set(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);if(cameraMode==="third"){camera.position.set(player.position.x,player.position.y+1.05,player.position.z).addScaledVector(cameraForward,-5.5);cameraTarget.copy(player.position).setY(player.position.y+1.05).addScaledVector(cameraForward,1.2)}else{camera.position.set(player.position.x,player.position.y+1.05,player.position.z);cameraTarget.copy(camera.position).add(cameraForward)}camera.lookAt(cameraTarget);
- const now=performance.now();for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
+ updateRenderChunks();const now=performance.now();for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
  renderer.render(scene,camera);frame++;fpsFrames++;if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
