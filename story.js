@@ -64,6 +64,7 @@ const scienceBriefs=[
 ];
 let THREE,renderer,scene,camera,clock,player,playerGlow,insaneDetailRoot=null,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],environmentObjects=[],rbc,graphicsMode="high",cameraMode="first",difficulty="medium",stageBackground=0x07111c,stageFog=0x12384c,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
+let navigationGuide=null,navigationLine=null,navigationDots=[];
 let stageBuildToken=0,environmentBuiltStage=-1,insaneBuiltStage=-1,renderChunks=[],missionStep=0,missionMarkers=[];
 let campaignSide="virus";let saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
@@ -221,7 +222,7 @@ function boot(){
  const purple=new THREE.PointLight(0x9b55ff,36,35);purple.position.set(4,5,-4);scene.add(purple);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x102b3a,roughness:.9,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
  for(let i=0;i<24;i++){const g=new THREE.SphereGeometry(.08+Math.random()*.17,6,5),m=new THREE.MeshStandardMaterial({color:[0x1b6375,0x3b2c77,0x176b65][i%3],emissive:0x071b31,roughness:.65});const p=new THREE.Mesh(g,m);p.userData.backgroundDecoration=true;p.position.set((Math.random()-.5)*42,Math.random()*12-1,(Math.random()-.5)*55);scene.add(p)}
- makePlayer();baseObjects=new Set(scene.children);buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();updateGraphicsUI();updateCameraUI();
+ makePlayer();baseObjects=new Set(scene.children);createNavigationGuide();buildStage();resize();renderer.setAnimationLoop(loop);updateHUD();updateGraphicsUI();updateCameraUI();
  }catch(e){console.error(e);msg("Could not start the 3D scene on this device.");}
 }
 function makeVirus(){
@@ -733,25 +734,56 @@ function applyStageEnvironment(){
  environmentObjects=scene.children.slice(envStart);renderChunks=makeRenderChunks(scene,environmentObjects);environmentObjects=renderChunks;for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=true;
  environmentBuiltStage=stage;
 }
-function syncObjectiveOutlines(){
- if(!scene||!THREE)return;
- const desired=[],add=obj=>{if(obj&&!desired.includes(obj))desired.push(obj)};
- if(campaignSide==="immune"){if(stage===2||stage===5)targets.forEach(add);else add(missionMarkers[missionStep])}
- else{
-  if(stage===0){add(missionMarkers[0]);add(targets[targets.length-1])}
+function currentObjectiveTargets(){
+ const desired=[],add=obj=>{if(obj&&obj.parent&&!desired.includes(obj))desired.push(obj)};
+ if(campaignSide==="immune"){
+  if(stage===2||stage===5)targets.forEach(add);else add(missionMarkers[missionStep]);
+ }else{
+  if(stage===0){if(missionStep===0)add(missionMarkers[0]);else add(targets[targets.length-1])}
   else if(stage===1)add(missionMarkers[missionStep]);
   else if(stage===2){if(missionStep===0)add(missionMarkers[0]);else add(targets[targets.length-1])}
   else if(stage===3)orbs.forEach(add);
   else if(stage===4){if(missionStep===0)add(missionMarkers[0]);else add(targets[0])}
   else if(stage===5||stage===6)targets.forEach(add);
  }
- const active=new Set(desired);
+ return desired;
+}
+function syncObjectiveOutlines(){
+ if(!scene||!THREE)return;
+ const active=new Set(currentObjectiveTargets());
  for(const obj of targets.concat(missionMarkers,orbs)){
   if(!obj||!obj.children)continue;
   let ring=obj.userData.objectiveOutline;
   if(!ring){const radius=obj.userData.objectiveRadius||1.15;ring=new THREE.Mesh(new THREE.TorusGeometry(radius*1.22,.055,8,48),new THREE.MeshBasicMaterial({color:campaignSide==="immune"?0x48f0c5:0xff334f,transparent:true,opacity:.98,depthTest:false,depthWrite:false}));ring.name="Objective outline";ring.userData.isObjectiveOutline=true;ring.rotation.x=Math.PI/2;ring.position.y=-(obj.userData.objectiveRingDrop||.75);ring.renderOrder=80;obj.add(ring);obj.userData.objectiveOutline=ring}
   ring.visible=active.has(obj);ring.material.color.setHex(campaignSide==="immune"?0x48f0c5:0xff334f);
  }
+}
+function createNavigationGuide(){
+ if(!scene||!THREE||navigationGuide)return;
+ navigationGuide=new THREE.Group();navigationGuide.name="Animated objective navigation path";navigationGuide.renderOrder=70;
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(28*3),3));
+ const color=campaignSide==="immune"?0x42f5c5:0xff405b;
+ navigationLine=new THREE.Line(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+ navigationLine.frustumCulled=false;navigationGuide.add(navigationLine);navigationDots=[];
+ const dotGeo=new THREE.SphereGeometry(.075,7,6);
+ for(let i=0;i<12;i++){const dot=new THREE.Mesh(dotGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));dot.renderOrder=72;navigationGuide.add(dot);navigationDots.push(dot)}
+ scene.add(navigationGuide);
+}
+function updateNavigationGuide(now){
+ if(!navigationGuide||!player||!scene)return;
+ const candidates=currentObjectiveTargets().filter(o=>o&&o.parent);
+ if(!candidates.length){navigationGuide.visible=false;return}
+ const target=candidates.length===1?candidates[0]:candidates.reduce((best,o)=>player.position.distanceToSquared(o.position)<player.position.distanceToSquared(best.position)?o:best,candidates[0]);
+ const start=player.position.clone();start.y=Math.max(.22,player.position.y+.12);
+ const end=target.getWorldPosition(new THREE.Vector3());end.y=Math.max(.28,end.y+(target.userData.objectiveRadius||.6)*.35);
+ if(start.distanceToSquared(end)<1.8){navigationGuide.visible=false;return}
+ navigationGuide.visible=true;
+ const mid=start.clone().lerp(end,.5);mid.y=Math.max(start.y,end.y)+.7;
+ const curve=new THREE.QuadraticBezierCurve3(start,mid,end),attr=navigationLine.geometry.attributes.position;
+ for(let i=0;i<attr.count;i++){const p=curve.getPoint(i/(attr.count-1));attr.setXYZ(i,p.x,p.y,p.z)}
+ attr.needsUpdate=true;navigationLine.geometry.computeBoundingSphere();
+ const color=campaignSide==="immune"?0x42f5c5:0xff405b;navigationLine.material.color.setHex(color);
+ for(let i=0;i<navigationDots.length;i++){const t=(i/navigationDots.length+now*.00016)%1,p=curve.getPoint(t);navigationDots[i].position.copy(p);navigationDots[i].scale.setScalar(.65+.35*Math.sin(now*.008+i*1.7));navigationDots[i].material.color.setHex(color)}
 }
 function buildStage(){
  stageBuildToken++;missionStep=0;missionMarkers=[];
@@ -876,7 +908,7 @@ function loop(){
  if(!renderer||root.classList.contains("hidden"))return;
  const dt=Math.min(clock.getDelta(),.04);move(dt);
  const cp=Math.cos(pitch);cameraForward.set(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);if(cameraMode==="third"){camera.position.set(player.position.x,player.position.y+1.05,player.position.z).addScaledVector(cameraForward,-5.5);cameraTarget.copy(player.position).setY(player.position.y+1.05).addScaledVector(cameraForward,1.2)}else{camera.position.set(player.position.x,player.position.y+1.05,player.position.z);cameraTarget.copy(camera.position).add(cameraForward)}camera.lookAt(cameraTarget);
- updateRenderChunks();const now=performance.now();for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
+ updateRenderChunks();const now=performance.now();updateNavigationGuide(now);for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
  renderer.render(scene,camera);frame++;fpsFrames++;if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
