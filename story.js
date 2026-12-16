@@ -13,7 +13,8 @@ const chapters=[
  {name:"A Ride Through Blood",tag:"05 / RED BLOOD CELL",title:"Travel with a red blood cell",desc:"A red blood cell becomes your transport through the bloodstream. Find it and board to move toward new cells.",goal:"Find the red blood cell and press E to board.",hint:"Look for the large red disc drifting through the vessel."},
  {name:"Outbreak",tag:"06 / REPLICATION",title:"Spread through the body",desc:"You have reached the bloodstream. Infect five target cells while avoiding the roaming antibody sentinels. This is a fictional game simulation.",goal:"Infect 5 target cells. Avoid antibody sentinels.",hint:"Move close to a target cell and press E. Antibodies drain your stability on contact."}
 ];
-let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],obstacles=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
+let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antibodies=[],obstacles=[],floatObjects=[],rbc,stage=0,energy=0,infected=0,stability=100,done=false,started=false,keys={},yaw=0,pitch=0,lastTime=0,frame=0,toastTimer=0,fpsFrames=0,fpsLast=0,baseObjects=new Set(),touchLook=null,moveStick={x:0,y:0},stickPointer=null;
+const moveForward=new THREE.Vector3(),moveRight=new THREE.Vector3(),moveDir=new THREE.Vector3(),moveStep=new THREE.Vector3(),cameraForward=new THREE.Vector3(),cameraTarget=new THREE.Vector3();
 const saveKey="virusX_story_progress_v1";
 const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
@@ -83,7 +84,7 @@ function boot(){
  if(typeof window.THREE==="undefined"){msg("3D engine could not load. Check your internet connection and refresh.");return}
  THREE=window.THREE;started=true;
  try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=false;
+ renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1));renderer.info.autoReset=false;renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=false;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x07111c);scene.fog=new THREE.FogExp2(0x07111c,.026);
  camera=new THREE.PerspectiveCamera(62,1,.1,180);camera.position.set(0,7,13);
  clock=new THREE.Clock();
@@ -319,7 +320,7 @@ function applyStageEnvironment(){
  }
 }
 function buildStage(){
- clearStage();player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
+ clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
  if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0))}
  if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8));[[-5.5,6.5],[0,6.5],[5.5,6.5],[-5.5,3.2],[2.5,3.2],[7,3.2],[-5.5,0],[0,0],[5.5,0],[-5.5,-2.1],[2.5,-2.1],[7,-2.1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%5===0?1.45:1.25,i%2))}
  if(stage===2){[[-5.5,7], [0,7],[5.5,7],[-5.5,4],[2.5,4],[7,4],[-5.5,1],[0,1],[5.5,1],[-5.5,-2],[2.5,-2],[7,-2]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%4===0?.25:-.1,p[1]),i%4===0?1.5:1.3,i%2));const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,16,12),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7))}
@@ -342,28 +343,30 @@ function interact(){
 }
 function move(dt){
  if(done)return;
- const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const dir=new THREE.Vector3();
- if(keys.KeyW||keys.ArrowUp)dir.add(forward);if(keys.KeyS||keys.ArrowDown)dir.sub(forward);if(keys.KeyD||keys.ArrowRight)dir.add(right);if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
- dir.addScaledVector(forward,moveStick.y);dir.addScaledVector(right,moveStick.x);
- if(dir.lengthSq()>1)dir.normalize();if(dir.lengthSq()>0.0001){const step=dir.clone().multiplyScalar(dt*7.5),oldX=player.position.x,oldZ=player.position.z;let nx=oldX+step.x,nz=oldZ+step.z;const blocked=(x,z)=>obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.48);if(blocked(nx,nz)){if(!blocked(nx,oldZ))nz=oldZ;else if(!blocked(oldX,nz))nx=oldX;else{nx=oldX;nz=oldZ}}player.position.x=nx;player.position.z=nz;player.rotation.y=Math.atan2(dir.x,dir.z)}
- player.position.x=THREE.MathUtils.clamp(player.position.x,(stage===1||stage===2||stage===3)?-8.5:-19,(stage===1||stage===2||stage===3)?8.5:19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=0;
- let caught=false;
- antibodies.forEach((a,i)=>{
-   const dx=player.position.x-a.position.x,dz=player.position.z-a.position.z;
-   const distance=Math.hypot(dx,dz);
-   // They only pursue while the player is nearby; beyond this range they lose the trail.
-   if(distance<17&&distance>0.001){
-     const speed=stage===5?3.0:3.5;
-     a.position.x+=(dx/distance)*speed*dt;
-     a.position.z+=(dz/distance)*speed*dt;
-   }else if(distance>=16){
-     // Slow patrol while searching, instead of homing in from anywhere on the map.
-     a.position.x+=Math.sin(performance.now()*.00045+i*2)*dt*.62;
-   }
-   a.position.y=1+Math.sin(performance.now()*.004+a.position.x)*.18;
-   a.lookAt(player.position.x,1,player.position.z);
-   if(distance<1.75){stability-=dt*20;if(stability<=0)caught=true}
- });
+ const sy=Math.sin(yaw),cy=Math.cos(yaw);
+ moveForward.set(sy,0,-cy);moveRight.set(cy,0,sy);moveDir.set(0,0,0);
+ if(keys.KeyW||keys.ArrowUp)moveDir.add(moveForward);if(keys.KeyS||keys.ArrowDown)moveDir.sub(moveForward);if(keys.KeyD||keys.ArrowRight)moveDir.add(moveRight);if(keys.KeyA||keys.ArrowLeft)moveDir.sub(moveRight);
+ moveDir.addScaledVector(moveForward,moveStick.y);moveDir.addScaledVector(moveRight,moveStick.x);
+ const lenSq=moveDir.lengthSq();
+ if(lenSq>1)moveDir.multiplyScalar(1/Math.sqrt(lenSq));
+ if(lenSq>0.0001){
+  const stepScale=dt*7.5/Math.sqrt(Math.max(1,lenSq));moveStep.copy(moveDir).multiplyScalar(dt*7.5);
+  const oldX=player.position.x,oldZ=player.position.z;let nx=oldX+moveStep.x,nz=oldZ+moveStep.z;
+  const blocked=(x,z)=>{for(let j=0;j<obstacles.length;j++){const o=obstacles[j],dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz<(o.r+.48)*(o.r+.48))return true}return false};
+  if(blocked(nx,nz)){if(!blocked(nx,oldZ))nz=oldZ;else if(!blocked(oldX,nz))nx=oldX;else{nx=oldX;nz=oldZ}}
+  player.position.x=nx;player.position.z=nz;player.rotation.y=Math.atan2(moveDir.x,moveDir.z);
+ }
+ const narrow=stage===1||stage===2||stage===3;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,narrow?-8.5:-19,narrow?8.5:19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=0;
+ let caught=false;const now=performance.now(),patrolPhase=now*.00045,hoverPhase=now*.004,px=player.position.x,pz=player.position.z;
+ for(let i=0;i<antibodies.length;i++){
+  const a=antibodies[i],dx=px-a.position.x,dz=pz-a.position.z,d2=dx*dx+dz*dz;
+  if(d2<289&&d2>.000001){
+   const inv=1/Math.sqrt(d2),speed=(stage===5?3:3.5)*dt;a.position.x+=dx*inv*speed;a.position.z+=dz*inv*speed;
+  }else if(d2>=256){a.position.x+=Math.sin(patrolPhase+i*2)*dt*.62}
+  a.position.y=1+Math.sin(hoverPhase+a.position.x)*.18;a.lookAt(px,1,pz);
+  if(d2<3.0625){stability-=dt*20;if(stability<=0)caught=true}
+ }
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
    try{localStorage.removeItem(saveKey)}catch(e){}
@@ -375,11 +378,11 @@ function move(dt){
 function loop(){
  if(!renderer||root.classList.contains("hidden"))return;
  const dt=Math.min(clock.getDelta(),.04);move(dt);
- camera.position.set(player.position.x,player.position.y+1.05,player.position.z);const forward=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.lookAt(camera.position.clone().add(forward));
- scene.children.forEach(o=>{if(o.userData.float)o.position.y=Math.sin(performance.now()*.001+o.position.x)*.4});
+ camera.position.set(player.position.x,player.position.y+1.05,player.position.z);const cp=Math.cos(pitch);cameraForward.set(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);cameraTarget.copy(camera.position).add(cameraForward);camera.lookAt(cameraTarget);
+ const now=performance.now();for(let i=0;i<floatObjects.length;i++){const o=floatObjects[i];o.position.y=Math.sin(now*.001+o.position.x)*.4}
  if(stage===4&&rbc){rbc.position.x=Math.sin(performance.now()*.0005)*2;rbc.position.z=-7+Math.sin(performance.now()*.0003)*2}
  player.rotation.z=0;
- renderer.render(scene,camera);frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
+ renderer.render(scene,camera);renderer.info.reset();frame++;fpsFrames++;const now=performance.now();if(now-fpsLast>=500){const fps=Math.round(fpsFrames*1000/(now-fpsLast));const fpsEl=$("storyFps");if(fpsEl)fpsEl.textContent=String(fps);fpsFrames=0;fpsLast=now}if(frame%3===0){$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";updateHealthHUD()}
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(320,canvas.clientWidth),h=Math.max(240,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener("resize",resize);
