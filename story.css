@@ -172,8 +172,10 @@
 /* Story graphics quality switch */
 .story-graphics-label{font:8px "DM Mono",monospace;letter-spacing:.12em;color:#789cac;margin-left:4px}
 .story-top-actions .story-graphics-button{padding:8px 10px;border-color:#31566b;background:#0b1d2a;color:#9db7c6;font-size:10px}
+.story-top-actions .story-camera-toggle{padding:8px 10px;border:1px solid #4a7790;border-radius:9px;background:#17364a;color:#dff7ff;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer}
+.story-top-actions .story-camera-toggle[aria-pressed="true"]{background:linear-gradient(120deg,#285c66,#29466c);border-color:#6edbd0;color:#eaffff;box-shadow:inset 0 0 0 1px #76e5dc33}
 .story-top-actions .story-graphics-button.active{background:linear-gradient(120deg,#285c66,#29466c);border-color:#6edbd0;color:#eaffff;box-shadow:inset 0 0 0 1px #76e5dc33}
-@media(max-width:760px){.story-graphics-label{display:none}.story-top-actions .story-graphics-button{padding:7px 7px;font-size:9px}}
+@media(max-width:760px){.story-top-actions .story-camera-toggle{padding:7px 7px;font-size:9px}.story-graphics-label{display:none}.story-top-actions .story-graphics-button{padding:7px 7px;font-size:9px}}
 
 .story-difficulty-dialog{width:min(560px,calc(100vw - 32px));padding:28px;border:1px solid #31566b;border-radius:22px;background:radial-gradient(circle at 90% 0%,#18394b,#081722 62%);color:#eaf8ff;box-shadow:0 24px 90px #000b}
 .story-difficulty-dialog::backdrop{background:#020811c9;backdrop-filter:blur(7px)}
