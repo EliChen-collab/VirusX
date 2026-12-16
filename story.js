@@ -135,9 +135,23 @@ function makeRenderChunks(parent,objects,chunkSize=12){
  return [...buckets.values()];
 }
 function updateRenderChunks(){if(!player||!renderChunks.length)return;const z=player.position.z,range=25;for(const chunk of renderChunks)chunk.visible=Math.abs(chunk.userData.chunkCenterZ-z)<=range+6}
+let insaneEnvironmentMap=null;
+function buildInsaneEnvironmentMap(){
+ if(insaneEnvironmentMap)return insaneEnvironmentMap;
+ // Procedural studio HDRI-style cube: broad softboxes create readable wet-surface reflections.
+ const faces=[];
+ for(let face=0;face<6;face++){
+  const c=document.createElement("canvas");c.width=c.height=256;const ctx=c.getContext("2d");
+  const g=ctx.createLinearGradient(0,0,0,256);g.addColorStop(0,"#9bb7c8");g.addColorStop(.34,"#526b7b");g.addColorStop(1,"#101d2a");ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+  const lights=face===0?[[128,72,86,30],[38,142,34,72],[220,180,22,48]]:[[128,62,58,20],[210,148,26,44]];
+  for(const [x,y,w,h] of lights){const glow=ctx.createRadialGradient(x,y,2,x,y,w);glow.addColorStop(0,"rgba(255,255,255,.96)");glow.addColorStop(.35,"rgba(207,239,255,.34)");glow.addColorStop(1,"rgba(180,220,255,0)");ctx.fillStyle=glow;ctx.fillRect(x-w,y-w,w*2,w*2);ctx.fillStyle="rgba(240,250,255,.5)";ctx.fillRect(x-w*.22,y-h*.5,w*.44,h)}
+  faces.push(c);
+ }
+ insaneEnvironmentMap=new THREE.CubeTexture(faces);insaneEnvironmentMap.colorSpace=THREE.SRGBColorSpace;insaneEnvironmentMap.needsUpdate=true;return insaneEnvironmentMap;
+}
 function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
- if(scene){scene.background.setHex(low?stageFog:stageBackground);scene.fog=new THREE.FogExp2(stageFog,low?.052:insane?.027:.026)}
+ if(scene){scene.background.setHex(low?stageFog:stageBackground);scene.fog=new THREE.FogExp2(stageFog,low?.052:insane?.027:.026);scene.environment=insane?buildInsaneEnvironmentMap():null;if("environmentIntensity" in scene)scene.environmentIntensity=insane?1.25:1}
  for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
  if(scene){const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);if(floor)floor.visible=!insane;}
  if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.insaneReplacementOriginal)obj.visible=!insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=graphicsMode==="high";if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.insaneReplacementOriginal)child.visible=!insane;if(child.userData&&child.userData.insaneOnly)child.visible=insane;if(child.userData&&child.userData.lowDetail)child.visible=graphicsMode==="high";if(child.userData&&child.userData.insaneDetail)child.visible=graphicsMode==="insane";if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
