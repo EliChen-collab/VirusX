@@ -17,7 +17,7 @@ let THREE,renderer,scene,camera,clock,player,playerGlow,targets=[],orbs=[],antib
 let moveForward,moveRight,moveDir,moveStep,cameraForward,cameraTarget;
 const saveKey="virusX_story_progress_v1";
 const graphicsKey="virusX_story_graphics_mode_v1";
-try{const savedGraphics=localStorage.getItem(graphicsKey);if(savedGraphics==="low"||savedGraphics==="high")graphicsMode=savedGraphics}catch(e){}
+try{const savedGraphics=localStorage.getItem(graphicsKey);if(savedGraphics==="low"||savedGraphics==="high"||savedGraphics==="insane")graphicsMode=savedGraphics}catch(e){}
 const startButton=$("startStory");
 if(startButton){startButton.type="button";startButton.addEventListener("click",e=>{e.preventDefault();show()},{capture:true});}
 try{const saved=JSON.parse(localStorage.getItem(saveKey)||"{}");stage=Math.min(5,Math.max(0,saved.stage||0));}catch(e){}
@@ -77,18 +77,19 @@ function updateHealthHUD(){
  if(label)label.textContent=Math.round(value)+"%";
  const health=$("storyHealth");if(health)health.classList.toggle("low",value<=30);
 }
-function updateGraphicsUI(){const low=$("storyGraphicsLow"),high=$("storyGraphicsHigh");if(low){low.classList.toggle("active",graphicsMode==="low");low.setAttribute("aria-pressed",String(graphicsMode==="low"))}if(high){high.classList.toggle("active",graphicsMode==="high");high.setAttribute("aria-pressed",String(graphicsMode==="high"))}}
+function updateGraphicsUI(){for(const [id,mode] of [["storyGraphicsLow","low"],["storyGraphicsHigh","high"],["storyGraphicsInsane","insane"]]){const el=$(id);if(el){el.classList.toggle("active",graphicsMode===mode);el.setAttribute("aria-pressed",String(graphicsMode===mode))}}}
 function applyGraphicsMode(){
- const low=graphicsMode==="low";
- if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,.026)}
+ const low=graphicsMode==="low",insane=graphicsMode==="insane";
+ if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,insane?.034:.026)}
  for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=!low;
- if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low})}
- if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,1));resize()}
+ if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low;if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
+ if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
  updateGraphicsUI();
 }
-function setGraphicsMode(mode){if(mode!=="low"&&mode!=="high")return;graphicsMode=mode;try{localStorage.setItem(graphicsKey,mode)}catch(e){}applyGraphicsMode();msg(mode==="low"?"Low Graphics: background scenery and fine cell details disabled.":"High Quality: full environments and cell details restored.")}
+function setGraphicsMode(mode){if(!["low","high","insane"].includes(mode))return;graphicsMode=mode;try{localStorage.setItem(graphicsKey,mode)}catch(e){}applyGraphicsMode();msg(mode==="low"?"Low Graphics: scenery and fine details disabled.":mode==="insane"?"Insane Graphics: enhanced lighting, real-time shadows and maximum detail enabled.":"High Quality: full environments and cell details restored.")}
 $("storyGraphicsLow").addEventListener("click",()=>setGraphicsMode("low"));
 $("storyGraphicsHigh").addEventListener("click",()=>setGraphicsMode("high"));
+$("storyGraphicsInsane").addEventListener("click",()=>setGraphicsMode("insane"));
 function updateHUD(){
  const c=chapters[stage];$("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;updateHealthHUD();$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=c.goal;$("storyHint").textContent=c.hint;
  $("storyProgress").style.width=((stage)/6*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
@@ -98,12 +99,12 @@ function boot(){
  if(typeof window.THREE==="undefined"){msg("3D engine could not load. Check your internet connection and refresh.");return}
  THREE=window.THREE;moveForward=new THREE.Vector3();moveRight=new THREE.Vector3();moveDir=new THREE.Vector3();moveStep=new THREE.Vector3();cameraForward=new THREE.Vector3();cameraTarget=new THREE.Vector3();started=true;
  try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(graphicsMode==="low"?.7:Math.min(devicePixelRatio||1,1));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=false;
+ renderer=new THREE.WebGLRenderer({canvas,antialias:graphicsMode==="insane",alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(graphicsMode==="low"?.7:Math.min(devicePixelRatio||1,graphicsMode==="insane"?1.5:1));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=graphicsMode==="insane";if(renderer.shadowMap.enabled)renderer.shadowMap.type=THREE.PCFSoftShadowMap;if(renderer.outputEncoding!==undefined&&THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;if(graphicsMode==="insane"&&THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12}
  scene=new THREE.Scene();scene.background=new THREE.Color(0x07111c);scene.fog=new THREE.FogExp2(0x07111c,.026);
  camera=new THREE.PerspectiveCamera(62,1,.1,180);camera.position.set(0,7,13);
  clock=new THREE.Clock();
  scene.add(new THREE.HemisphereLight(0x9bdcff,0x120d28,2.0));
- const key=new THREE.DirectionalLight(0xc5f4ff,2.3);key.position.set(-7,13,8);key.castShadow=false;scene.add(key);
+ const key=new THREE.DirectionalLight(0xc5f4ff,2.3);key.position.set(-7,13,8);key.castShadow=graphicsMode==="insane";if(key.castShadow){key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-24;key.shadow.camera.right=24;key.shadow.camera.top=24;key.shadow.camera.bottom=-24;key.shadow.camera.near=.5;key.shadow.camera.far=65;key.shadow.bias=-.00025}scene.add(key);
  const purple=new THREE.PointLight(0x9b55ff,36,35);purple.position.set(4,5,-4);scene.add(purple);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x102b3a,roughness:.9,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.2;floor.receiveShadow=true;scene.add(floor);
  for(let i=0;i<24;i++){const g=new THREE.SphereGeometry(.08+Math.random()*.17,6,5),m=new THREE.MeshStandardMaterial({color:[0x1b6375,0x3b2c77,0x176b65][i%3],emissive:0x071b31,roughness:.65});const p=new THREE.Mesh(g,m);p.userData.backgroundDecoration=true;p.position.set((Math.random()-.5)*42,Math.random()*12-1,(Math.random()-.5)*55);scene.add(p)}
