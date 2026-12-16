@@ -201,6 +201,7 @@ $("storyGraphicsHigh").addEventListener("click",()=>setGraphicsMode("high"));
 $("storyGraphicsInsane").addEventListener("click",()=>setGraphicsMode("insane"));
 const cameraToggle=$("storyCameraToggle");if(cameraToggle)cameraToggle.addEventListener("click",()=>setCameraMode(cameraMode==="first"?"third":"first"));
 function updateHUD(){
+ syncObjectiveOutlines();
  const chapterSet=activeChapters(),planSet=activeMissionPlans(),briefSet=activeScienceBriefs(),c=chapterSet[stage],plan=planSet[stage]||[],objective=plan[missionStep]||c.goal,brief=briefSet[stage]||["FIELD NOTES",c.desc];
  $("storyChapter").textContent=c.tag;$("storyHudChapter").textContent=c.tag;updateHealthHUD();$("storyTitle").textContent=c.title;$("storyDesc").textContent=c.desc;$("storyGoal").textContent=objective;$("storyHint").textContent=c.hint;
  $("storyProgress").style.width=((stage+missionStep/Math.max(1,plan.length))/chapterSet.length*100)+"%";$("storyEnergy").textContent=energy;updateHealthHUD();$("storyInfected").textContent=infected;$("storyStability").textContent=Math.max(0,Math.round(stability))+"%";
@@ -267,7 +268,7 @@ function makeImmuneCell(){
 }
 function makePlayer(){player=campaignSide==="immune"?makeImmuneCell():makeVirus();player.position.set(0,0,10);scene.add(player);playerGlow=new THREE.PointLight(campaignSide==="immune"?0x6ce7bb:0xa45cff,4,8);player.add(playerGlow)}
 function makeCell(pos,color=0x1c8192,size=2.3){
- const group=new THREE.Group();
+ const group=new THREE.Group();group.userData.objectiveRadius=size*1.12;group.userData.objectiveRingDrop=size*.78;
  const membraneMat=new THREE.MeshPhongMaterial({color,transparent:true,opacity:.32,shininess:38,side:THREE.DoubleSide,depthWrite:false});
  const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(size,2),membraneMat);shell.scale.set(1,.88,1.04);group.add(shell);
  const innerMembrane=new THREE.Mesh(new THREE.IcosahedronGeometry(size*.94,1),new THREE.MeshPhongMaterial({color:0x8ce6dc,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));innerMembrane.scale.copy(shell.scale);innerMembrane.userData.lowDetail=true;group.add(innerMembrane);
@@ -292,7 +293,7 @@ function makeCell(pos,color=0x1c8192,size=2.3){
  group.position.copy(pos);scene.add(group);return group;
 }
 function addTargetName(target,name,height=2){if(!target)return null;const c=document.createElement("canvas");c.width=512;c.height=128;const ctx=c.getContext("2d");ctx.clearRect(0,0,512,128);ctx.fillStyle="rgba(4,17,29,.88)";ctx.strokeStyle="rgba(124,226,239,.95)";ctx.lineWidth=5;const x=12,y=12,w=488,h=104,r=24;ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();ctx.stroke();ctx.font="700 43px Inter,Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f0fcff";ctx.shadowColor="#48d9e8";ctx.shadowBlur=10;ctx.fillText(name,256,66,455);const texture=new THREE.CanvasTexture(c);texture.minFilter=THREE.LinearFilter;const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});const sprite=new THREE.Sprite(material);sprite.name="Objective name: "+name;sprite.position.set(0,height,0);sprite.scale.set(4.8,1.2,1);sprite.renderOrder=60;target.add(sprite);return sprite}
-function marker(pos,color=0x62e2dc,scale=.6,label=null){const g=new THREE.Group();const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5,roughness:.2}));g.add(ball);const halo=new THREE.Mesh(new THREE.TorusGeometry(scale*1.45,.035,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.copy(pos);scene.add(g);if(label){addTargetName(g,label,Math.max(1.75,scale+1.2))}return g}
+function marker(pos,color=0x62e2dc,scale=.6,label=null){const g=new THREE.Group();g.userData.objectiveRadius=scale*1.45;g.userData.objectiveRingDrop=.12;const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5,roughness:.2}));g.add(ball);const halo=new THREE.Mesh(new THREE.TorusGeometry(scale*1.45,.035,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.copy(pos);scene.add(g);if(label){addTargetName(g,label,Math.max(1.75,scale+1.2))}return g}
 function makeObstacle(pos,radius=1.15,kind=0){
  const g=new THREE.Group(),mat=new THREE.MeshPhongMaterial({color:kind===0?0x397e91:0x6557a8,emissive:kind===0?0x123b48:0x241b55,shininess:38,flatShading:true});
  const body=new THREE.Mesh(new THREE.IcosahedronGeometry(radius,1),mat);body.scale.set(1,.82,1.08);g.add(body);
@@ -502,7 +503,7 @@ function createInsaneDetails(){
  const rimA=new THREE.PointLight(stage===0?0xffa0a8:0x9bdde4,18,24);rimA.position.set(-9,7,-15);root.add(rimA);
  const rimB=new THREE.PointLight(stage===4||stage===5?0xff7184:0x83baff,13,22);rimB.position.set(8,-5,-23);root.add(rimB);
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
- if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);if(stage===4&&targets.includes(rbc)){const outline=new THREE.Mesh(new THREE.TorusGeometry(3.75,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));outline.name='Objective red outline';outline.renderOrder=40;rbc.add(outline);const pointer=new THREE.Group();pointer.name='Objective red pointer';pointer.position.y=3.65;rbc.add(pointer);const pathway=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.55,8),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));pathway.name='Red target pathway';pathway.position.y=-1.845;pathway.renderOrder=40;pointer.add(pathway);const pm=new THREE.MeshBasicMaterial({color:0xff182b,depthTest:false,depthWrite:false});const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,8),pm);stem.position.y=.34;pointer.add(stem);const tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,8),pm);tip.position.y=.78;tip.rotation.z=Math.PI;pointer.add(tip)}}
+ if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);}
  const insaneChunks=makeRenderChunks(root,root.children.slice());renderChunks=renderChunks.concat(insaneChunks);root.visible=graphicsMode==="insane";insaneBuiltStage=stage;
 }
 function scheduleInsaneDetails(token=stageBuildToken){
@@ -670,6 +671,26 @@ function applyStageEnvironment(){
  environmentObjects=scene.children.slice(envStart);renderChunks=makeRenderChunks(scene,environmentObjects);environmentObjects=renderChunks;for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=true;
  environmentBuiltStage=stage;
 }
+function syncObjectiveOutlines(){
+ if(!scene||!THREE)return;
+ const desired=[],add=obj=>{if(obj&&!desired.includes(obj))desired.push(obj)};
+ if(campaignSide==="immune"){if(stage===2||stage===5)targets.forEach(add);else add(missionMarkers[missionStep])}
+ else{
+  if(stage===0){add(missionMarkers[0]);add(targets[targets.length-1])}
+  else if(stage===1)add(missionMarkers[missionStep]);
+  else if(stage===2){if(missionStep===0)add(missionMarkers[0]);else add(targets[targets.length-1])}
+  else if(stage===3)orbs.forEach(add);
+  else if(stage===4){if(missionStep===0)add(missionMarkers[0]);else add(targets[0])}
+  else if(stage===5||stage===6)targets.forEach(add);
+ }
+ const active=new Set(desired);
+ for(const obj of targets.concat(missionMarkers,orbs)){
+  if(!obj||!obj.children)continue;
+  let ring=obj.userData.objectiveOutline;
+  if(!ring){const radius=obj.userData.objectiveRadius||1.15;ring=new THREE.Mesh(new THREE.TorusGeometry(radius*1.22,.055,8,48),new THREE.MeshBasicMaterial({color:campaignSide==="immune"?0x48f0c5:0xff334f,transparent:true,opacity:.98,depthTest:false,depthWrite:false}));ring.name="Objective outline";ring.rotation.x=Math.PI/2;ring.position.y=-(obj.userData.objectiveRingDrop||.75);ring.renderOrder=80;obj.add(ring);obj.userData.objectiveOutline=ring}
+  ring.visible=active.has(obj);ring.material.color.setHex(campaignSide==="immune"?0x48f0c5:0xff334f);
+ }
+}
 function addEarlyRoundGuide(target,radius){
  if(!target)return;
  const outline=new THREE.Mesh(new THREE.TorusGeometry(radius*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
@@ -678,12 +699,13 @@ function addEarlyRoundGuide(target,radius){
 function buildStage(){
  stageBuildToken++;missionStep=0;missionMarkers=[];
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
- if(campaignSide==="immune"){buildImmuneStage()}else if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}missionMarkers.push(marker(new THREE.Vector3(0,0,-7),0x78e9d4,.82,"Mucus barrier"));targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0,"Throat cell"))}
+ if(campaignSide==="immune"){buildImmuneStage()}else{
+  if(stage===0){for(let i=0;i<7;i++){const c=makeCell(new THREE.Vector3(Math.sin(i*.7)*3,-.1,-i*3),0x873c64,2.4);targets.push(c)}missionMarkers.push(marker(new THREE.Vector3(0,0,-7),0x78e9d4,.82,"Mucus barrier"));targets.push(marker(new THREE.Vector3(0,0,-15),0x63f2d8,1.0,"Throat cell"))}
  if(stage===1){targets.push(makeCell(new THREE.Vector3(0,0,-3),0x168a9a,3.1));missionMarkers.push(marker(new THREE.Vector3(-4,0,-1),0xffc86b,.72,"Matching receptor"));missionMarkers.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8,"Membrane entry"));targets.push(marker(new THREE.Vector3(0,0,-3),0x68f1e0,.8,"Cell membrane"));[[-5.5,6.5],[0,6.5],[5.5,6.5],[-5.5,3.2],[2.5,3.2],[7,3.2],[-5.5,0],[0,0],[5.5,0],[-5.5,-2.1],[2.5,-2.1],[7,-2.1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.2:-.1,p[1]),i%5===0?1.45:1.25,i%2))}
  if(stage===2){missionMarkers.push(marker(new THREE.Vector3(0,0,-1),0x65d9ce,.72,"Cytoplasm"));[[-5.5,7], [0,7],[5.5,7],[-5.5,4],[2.5,4],[7,4],[-5.5,1],[0,1],[5.5,1],[-5.5,-2],[2.5,-2],[7,-2]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%4===0?.25:-.1,p[1]),i%4===0?1.5:1.3,i%2));const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.7,16,12),new THREE.MeshPhysicalMaterial({color:0x293f9c,emissive:0x162a8a,emissiveIntensity:.7,transparent:true,opacity:.65}));nucleus.position.set(0,0,-4);scene.add(nucleus);targets.push(nucleus);for(let i=0;i<8;i++){const helix=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,40),new THREE.MeshBasicMaterial({color:i%2?0x55e8ff:0xd56bff}));helix.position.set(Math.sin(i*.65)*.7,Math.cos(i*.65)*.7,-4);helix.rotation.set(i*.4,i*.5,0);scene.add(helix);targets.push(helix)}targets.push(marker(new THREE.Vector3(0,0,-4),0xd56bff,.7,"Nucleus"))}
  if(stage===3){const organelles=[["Mitochondrion",0x65e8ff],["Vacuole / vesicle",0xffa24b],["Ribosome",0x9f82ff],["Cytoplasm",0x7bd6a0],["Assembly site",0xffd16b]];for(let i=0;i<organelles.length;i++){const p=new THREE.Vector3((i%2?1:-1)*4,0,-3-Math.floor(i/2)*6);orbs.push(marker(p,organelles[i][1],.72,organelles[i][0]))}[[ -6,7],[-1,7],[4,7],[7,4],[-3,4],[2,4],[-6,1],[-1,1],[4,1]].forEach((p,i)=>makeObstacle(new THREE.Vector3(p[0],i%3===0?.25:-.1,p[1]),i%3===0?1.55:1.35,i%2))} // Chapter 4: staggered protein-debris maze before the resource chamber.
- if(stage===4){missionMarkers.push(marker(new THREE.Vector3(-5,0,-4),0xf1c46b,.68,"Platelet"));rbc=new THREE.Group();const profile=[];for(let i=0;i<=12;i++){const r=2.2*i/12;const y=.32*(1-Math.pow(r/2.2,2))-.19*Math.exp(-Math.pow(r/.72,2));profile.push(new THREE.Vector2(r,y))}const disc=new THREE.Mesh(new THREE.LatheGeometry(profile,28),new THREE.MeshPhongMaterial({color:0xb92743,shininess:22,roughness:.48,side:THREE.DoubleSide}));disc.rotation.x=Math.PI/2;rbc.add(disc);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.88,.12,5,28),new THREE.MeshPhongMaterial({color:0xe65a69,shininess:28}));rbc.add(rim);rbc.position.set(0,0,-7);scene.add(rbc);targets.push(rbc);addTargetName(rbc,"Red blood cell",3.0);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
- if(stage===5){const cellNames=["Ciliated airway cell","Neuron","Muscle cell","Liver cell","Skin cell","Macrophage","Platelet","Body cell"];for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;const bodyCell=makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45);targets.push(bodyCell);addTargetName(bodyCell,cellNames[i],2.45);const outline=new THREE.Mesh(new THREE.TorusGeometry(1.45*1.12,.045,8,64),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));outline.name="Objective red outline";outline.renderOrder=40;bodyCell.add(outline)}
+ if(stage===4){missionMarkers.push(marker(new THREE.Vector3(-5,0,-4),0xf1c46b,.68,"Platelet"));rbc=new THREE.Group();const profile=[];for(let i=0;i<=12;i++){const r=2.2*i/12;const y=.32*(1-Math.pow(r/2.2,2))-.19*Math.exp(-Math.pow(r/.72,2));profile.push(new THREE.Vector2(r,y))}const disc=new THREE.Mesh(new THREE.LatheGeometry(profile,28),new THREE.MeshPhongMaterial({color:0xb92743,shininess:22,roughness:.48,side:THREE.DoubleSide}));disc.rotation.x=Math.PI/2;rbc.add(disc);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.88,.12,5,28),new THREE.MeshPhongMaterial({color:0xe65a69,shininess:28}));rbc.add(rim);rbc.position.set(0,0,-7);rbc.userData.objectiveRadius=2.35;rbc.userData.objectiveRingDrop=.6;scene.add(rbc);targets.push(rbc);addTargetName(rbc,"Red blood cell",3.0);for(let i=0;i<9;i++)makeCell(new THREE.Vector3((Math.random()-.5)*24,-.5,-14-i*3),0x226a81,1.3)}
+ if(stage===5){const cellNames=["Ciliated airway cell","Neuron","Muscle cell","Liver cell","Skin cell","Macrophage","Platelet","Body cell"];for(let i=0;i<8;i++){const x=(i%4-1.5)*5,z=-5-Math.floor(i/4)*9;const bodyCell=makeCell(new THREE.Vector3(x,-.3,z),0x278a91,1.45);targets.push(bodyCell);addTargetName(bodyCell,cellNames[i],2.45);}
   // Visible Y-shaped antibodies represent antigen binding; they are immune proteins, not killer cells.
   for(let i=0;i<7;i++){
    const antibody=new THREE.Group(),protein=new THREE.MeshStandardMaterial({color:0xf0d18b,roughness:.38,emissive:0x33240b});
@@ -702,7 +724,8 @@ function buildStage(){
  }
  // Antibodies patrol every chapter and actively hunt the player. The final chapter is more dangerous.
  const baseHunterCount=stage===5?4:(stage>=2?3:(stage===1?2:1));const hunterCount=campaignSide==="immune"?0:(difficulty==="easy"?Math.max(1,baseHunterCount-1):difficulty==="hard"?Math.min(5,baseHunterCount+1):baseHunterCount);for(let i=0;i<hunterCount;i++){const side=i%2===0?-1:1;const spawnX=side*(5.5+Math.random()*1.5),spawnZ=9-i*2.5;antibodies.push(makeKillerTCell(new THREE.Vector3(spawnX,1,spawnZ)))}
- if(stage===0)addEarlyRoundGuide(targets[targets.length-1],1.0);else if(stage===1)addEarlyRoundGuide(targets[0],3.1);else if(stage===2)addEarlyRoundGuide(targets[targets.length-1],.7);if(stage===3)orbs.forEach(orb=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,48),new THREE.MeshBasicMaterial({color:0xff2638,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));ring.name="Objective red outline";ring.renderOrder=40;orb.add(ring)});applyGraphicsMode();updateHUD();msg((campaignSide==="immune"?"Immune mission ":"Chapter ")+(stage+1)+": "+activeChapters()[stage].name);scheduleInsaneDetails(stageBuildToken);
+ }
+  applyGraphicsMode();updateHUD();msg((campaignSide==="immune"?"Immune mission ":"Chapter ")+(stage+1)+": "+activeChapters()[stage].name);scheduleInsaneDetails(stageBuildToken);
 }
 function nextStage(){if(stage<6){stage++;try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}buildStage()}else{stage=6;done=true;antibodies.forEach(a=>scene.remove(a));antibodies=[];$("storyGoal").textContent=campaignSide==="immune"?"Immune campaign complete — you detected, contained and remembered Virus X.":"Campaign complete — you connected cell biology, specialized cells, immunity and treatment.";msg(campaignSide==="immune"?"IMMUNE SYSTEM VICTORY — the outbreak was contained and immune memory formed.":"STORY COMPLETE — you completed the Virus X scientific investigation.");$("storyNext").textContent="Play again";$("storyNext").classList.remove("hidden");try{localStorage.removeItem(saveKey)}catch(e){}}}
 function interactImmuneCampaign(p){
