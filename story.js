@@ -352,17 +352,17 @@ function move(dt){
    const dx=player.position.x-a.position.x,dz=player.position.z-a.position.z;
    const distance=Math.hypot(dx,dz);
    // They only pursue while the player is nearby; beyond this range they lose the trail.
-   if(distance<16&&distance>0.001){
-     const speed=stage===5?2.7:3.2;
+   if(distance<17&&distance>0.001){
+     const speed=stage===5?3.0:3.5;
      a.position.x+=(dx/distance)*speed*dt;
      a.position.z+=(dz/distance)*speed*dt;
    }else if(distance>=16){
      // Slow patrol while searching, instead of homing in from anywhere on the map.
-     a.position.x+=Math.sin(performance.now()*.00045+i*2)*dt*.55;
+     a.position.x+=Math.sin(performance.now()*.00045+i*2)*dt*.62;
    }
    a.position.y=1+Math.sin(performance.now()*.004+a.position.x)*.18;
    a.lookAt(player.position.x,1,player.position.z);
-   if(distance<1.65){stability-=dt*18;if(stability<=0)caught=true}
+   if(distance<1.75){stability-=dt*20;if(stability<=0)caught=true}
  });
  if(caught){
    stage=0;energy=0;infected=0;stability=100;done=false;
