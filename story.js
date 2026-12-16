@@ -402,7 +402,7 @@ function createInsaneDetails(){
   const first=target.children[0],detail=first&&first.geometry&&first.geometry.parameters&&first.geometry.parameters.detail;
   if(detail!==2)continue;
   const radius=first.geometry.parameters.radius||2.3;
-  target.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});
+  target.children.forEach(ch=>{if(!ch.userData.isObjectiveOutline){ch.userData.insaneReplacementOriginal=true;ch.visible=false}});
   const model=new THREE.Group();model.userData.insaneOnly=true;target.add(model);
   const shell=add(model,new THREE.SphereGeometry(radius,64,48),cellMat,0,0,0,1,.88,1.04);
   const inner=add(model,new THREE.SphereGeometry(radius*.88,48,32),cellInner,0,0,0,.96,.86,.98);
@@ -540,7 +540,7 @@ function createInsaneDetails(){
  const rimA=new THREE.PointLight(stage===0?0xffa0a8:0x9bdde4,18,24);rimA.position.set(-9,7,-15);root.add(rimA);
  const rimB=new THREE.PointLight(stage===4||stage===5?0xff7184:0x83baff,13,22);rimB.position.set(8,-5,-23);root.add(rimB);
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
- if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);}
+ if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{if(!ch.userData.isObjectiveOutline){ch.userData.insaneReplacementOriginal=true;ch.visible=false}});const discGroup=new THREE.Group();discGroup.userData.insaneOnly=true;rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9);}
  const insaneChunks=makeRenderChunks(root,root.children.slice());renderChunks=renderChunks.concat(insaneChunks);root.visible=graphicsMode==="insane";insaneBuiltStage=stage;
 }
 function scheduleInsaneDetails(token=stageBuildToken){
@@ -749,7 +749,7 @@ function syncObjectiveOutlines(){
  for(const obj of targets.concat(missionMarkers,orbs)){
   if(!obj||!obj.children)continue;
   let ring=obj.userData.objectiveOutline;
-  if(!ring){const radius=obj.userData.objectiveRadius||1.15;ring=new THREE.Mesh(new THREE.TorusGeometry(radius*1.22,.055,8,48),new THREE.MeshBasicMaterial({color:campaignSide==="immune"?0x48f0c5:0xff334f,transparent:true,opacity:.98,depthTest:false,depthWrite:false}));ring.name="Objective outline";ring.rotation.x=Math.PI/2;ring.position.y=-(obj.userData.objectiveRingDrop||.75);ring.renderOrder=80;obj.add(ring);obj.userData.objectiveOutline=ring}
+  if(!ring){const radius=obj.userData.objectiveRadius||1.15;ring=new THREE.Mesh(new THREE.TorusGeometry(radius*1.22,.055,8,48),new THREE.MeshBasicMaterial({color:campaignSide==="immune"?0x48f0c5:0xff334f,transparent:true,opacity:.98,depthTest:false,depthWrite:false}));ring.name="Objective outline";ring.userData.isObjectiveOutline=true;ring.rotation.x=Math.PI/2;ring.position.y=-(obj.userData.objectiveRingDrop||.75);ring.renderOrder=80;obj.add(ring);obj.userData.objectiveOutline=ring}
   ring.visible=active.has(obj);ring.material.color.setHex(campaignSide==="immune"?0x48f0c5:0xff334f);
  }
 }
