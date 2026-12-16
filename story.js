@@ -137,11 +137,11 @@ function makeRenderChunks(parent,objects,chunkSize=12){
 function updateRenderChunks(){if(!player||!renderChunks.length)return;const z=player.position.z,range=25;for(const chunk of renderChunks)chunk.visible=Math.abs(chunk.userData.chunkCenterZ-z)<=range+6}
 function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
- if(scene){scene.background.setHex(low?stageFog:stageBackground);scene.fog=new THREE.FogExp2(stageFog,low?.052:insane?.034:.026)}
+ if(scene){scene.background.setHex(low?stageFog:stageBackground);scene.fog=new THREE.FogExp2(stageFog,low?.052:insane?.027:.026)}
  for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
  if(scene){const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);if(floor)floor.visible=!insane;}
  if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.insaneReplacementOriginal)obj.visible=!insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=graphicsMode==="high";if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.insaneReplacementOriginal)child.visible=!insane;if(child.userData&&child.userData.insaneOnly)child.visible=insane;if(child.userData&&child.userData.lowDetail)child.visible=graphicsMode==="high";if(child.userData&&child.userData.insaneDetail)child.visible=graphicsMode==="insane";if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
- if(renderer){renderer.setPixelRatio(low?.62:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
+ if(renderer){renderer.setPixelRatio(low?.62:Math.min(devicePixelRatio||1,insane?1.35:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.18:1;resize()}
  updateGraphicsUI();
 }
 function setGraphicsMode(mode){
@@ -167,7 +167,7 @@ function boot(){
  if(typeof window.THREE==="undefined"){msg("3D engine could not load. Check your internet connection and refresh.");return}
  THREE=window.THREE;moveForward=new THREE.Vector3();moveRight=new THREE.Vector3();moveDir=new THREE.Vector3();moveStep=new THREE.Vector3();cameraForward=new THREE.Vector3();cameraTarget=new THREE.Vector3();started=true;
  try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:graphicsMode==="insane",alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(graphicsMode==="low"?.7:Math.min(devicePixelRatio||1,graphicsMode==="insane"?1.5:1));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=graphicsMode==="insane";if(renderer.shadowMap.enabled)renderer.shadowMap.type=THREE.PCFSoftShadowMap;if(renderer.outputEncoding!==undefined&&THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;if(graphicsMode==="insane"&&THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12}
+ renderer=new THREE.WebGLRenderer({canvas,antialias:graphicsMode==="insane",alpha:false,powerPreference:"high-performance",stencil:false,depth:true});renderer.setPixelRatio(graphicsMode==="low"?.7:Math.min(devicePixelRatio||1,graphicsMode==="insane"?1.35:1));renderer.setSize(canvas.clientWidth||900,canvas.clientHeight||560,false);renderer.shadowMap.enabled=graphicsMode==="insane";if(renderer.shadowMap.enabled){renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false}if("outputColorSpace" in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;else if(renderer.outputEncoding!==undefined&&THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;if("physicallyCorrectLights" in renderer)renderer.physicallyCorrectLights=true;if(graphicsMode==="insane"&&THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18}
  scene=new THREE.Scene();scene.background=new THREE.Color(0x07111c);scene.fog=new THREE.FogExp2(0x07111c,.026);
  camera=new THREE.PerspectiveCamera(62,1,.1,180);camera.position.set(0,7,13);
  clock=new THREE.Clock();
@@ -304,16 +304,27 @@ function createInsaneDetails(){
  // tissue/cellular environment with procedural albedo + bump textures and dense organic meshes.
  const root=new THREE.Group();root.name="Insane photobiology environment";root.userData.insaneDetail=true;scene.add(root);insaneDetailRoot=root;
  const canvasTexture=(base,accent,seed=1)=>{
+  // Coherent biological albedo: layered tissue mottling, pores and collagen-like fibres.
   const c=document.createElement("canvas");c.width=c.height=512;const ctx=c.getContext("2d");
-  const g=ctx.createRadialGradient(210,170,15,256,256,380);g.addColorStop(0,"#"+accent.toString(16).padStart(6,"0"));g.addColorStop(1,"#"+base.toString(16).padStart(6,"0"));ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
-  let n=seed>>>0;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
-  for(let i=0;i<19000;i++){const v=rand(),x=rand()*512,y=rand()*512,a=.025+rand()*.13;ctx.fillStyle=v>.5?"rgba(255,255,255,"+a+")":"rgba(0,0,0,"+a+")";ctx.fillRect(x,y,1+rand()*2,1+rand()*2)}
-  for(let i=0;i<70;i++){const x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+rand()*90-45,y+rand()*90-45,x+rand()*90-45,y+rand()*90-45,x+rand()*130-65,y+rand()*130-65);ctx.strokeStyle="rgba(255,255,255,"+(rand()*.12)+")";ctx.lineWidth=.5+rand()*2;ctx.stroke()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
+  const image=ctx.createImageData(512,512),data=image.data;
+  const channel=(hex,shift)=>(hex>>shift)&255,br=[channel(base,16),channel(base,8),channel(base,0)],ac=[channel(accent,16),channel(accent,8),channel(accent,0)];
+  let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+   const u=x/512,v=y/512;
+   const broad=Math.sin(u*17+Math.sin(v*11+seed)*2.1)*Math.cos(v*19-u*5);
+   const medium=Math.sin(u*73+Math.cos(v*47+seed))*Math.cos(v*61+Math.sin(u*39));
+   const fine=Math.sin(x*1.71+Math.sin(y*.93+seed)*2.4)*Math.cos(y*1.37-x*.51);
+   const n=Math.max(0,Math.min(1,.5+broad*.17+medium*.09+fine*.035+(rand()-.5)*.09)),i=(y*512+x)*4;
+   data[i]=br[0]+(ac[0]-br[0])*n;data[i+1]=br[1]+(ac[1]-br[1])*n;data[i+2]=br[2]+(ac[2]-br[2])*n;data[i+3]=255;
+  }
+  ctx.putImageData(image,0,0);
+  for(let i=0;i<115;i++){let x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);const bend=(rand()-.5)*42;ctx.bezierCurveTo(x+bend,y+rand()*70,x-bend,y+rand()*110,x+(rand()-.5)*150,y+(rand()-.5)*150);ctx.strokeStyle=i%4===0?"rgba(255,238,225,.13)":"rgba(24,32,46,.09)";ctx.lineWidth=.35+rand()*1.5;ctx.stroke()}
+  for(let i=0;i<1350;i++){const x=rand()*512,y=rand()*512,r=.25+rand()*1.15;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=rand()>.5?"rgba(255,255,255,.12)":"rgba(8,18,30,.12)";ctx.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.colorSpace=THREE.SRGBColorSpace;return t;
  };
  const add=(p,g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o};
  const tube=(p,pts,r,m,seg=64)=>{const path=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0],v[1],v[2])));const o=new THREE.Mesh(new THREE.TubeGeometry(path,seg,r,8,false),m);p.add(o);return o};
- const mat=(color,roughness,texture,extra={})=>new THREE.MeshPhysicalMaterial({color,roughness,map:texture,clearcoat:.32,clearcoatRoughness:.38,...extra});
+ const mat=(color,roughness,texture,extra={})=>new THREE.MeshPhysicalMaterial({color,roughness,map:texture,bumpMap:texture,bumpScale:.055,clearcoat:.72,clearcoatRoughness:.22,ior:1.38,sheen:.24,sheenColor:new THREE.Color(color),sheenRoughness:.58,envMapIntensity:1.15,...extra});
  const skinTex=canvasTexture(0x783b4b,0xc77a88,stage+11),cellTex=canvasTexture(0x315e68,0x9ac6b8,stage+23),bloodTex=canvasTexture(0x681b2b,0xd94b60,stage+37),matrixTex=canvasTexture(0x263d52,0x7895a2,stage+51);
  const skin=mat(0xc47786,.34,skinTex),wet=mat(0xe7a4ae,.16,skinTex,{transparent:true,opacity:.72}),cellMat=mat(0x75a99e,.3,cellTex,{transparent:true,opacity:.94}),cellInner=mat(0x466c91,.36,matrixTex),nucleusMat=mat(0x4659a5,.22,canvasTexture(0x242e68,0x8994cf,stage+63),{clearcoat:.8}),red=mat(0xb52d46,.28,bloodTex),redLight=mat(0xe46a78,.22,bloodTex),fiber=mat(0x7aa4a5,.55,matrixTex);
  const rng=(i)=>{const v=Math.sin((stage+9)*127.1+i*311.7)*43758.5453;return v-Math.floor(v)};
