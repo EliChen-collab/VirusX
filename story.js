@@ -332,6 +332,7 @@ function applyStageEnvironment(){
   const tube=new THREE.Mesh(new THREE.CylinderGeometry(13,13,48,16,1,true),new THREE.MeshPhongMaterial({color:p.accent,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
   tube.rotation.x=Math.PI/2;tube.position.set(0,0,-13);scene.add(tube);
  }
+ environmentObjects=scene.children.slice(envStart);for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
 }
 function buildStage(){
  clearStage();floatObjects=scene.children.filter(o=>o.userData.float);player.position.set(0,0,10);stability=100;done=false;applyStageEnvironment();
