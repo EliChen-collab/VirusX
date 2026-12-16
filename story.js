@@ -82,7 +82,8 @@ function applyGraphicsMode(){
  const low=graphicsMode==="low",insane=graphicsMode==="insane";
  if(scene){scene.background.setHex(low?0x07111c:stageBackground);scene.fog=low?null:new THREE.FogExp2(stageFog,insane?.034:.026)}
  for(let i=0;i<environmentObjects.length;i++)environmentObjects[i].visible=graphicsMode==="high";
- if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low;if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
+ if(scene){const floor=scene.children.find(o=>o.geometry&&o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width===90);if(floor)floor.visible=!insane;}
+ if(scene)for(const obj of scene.children){if(obj.userData&&obj.userData.insaneDetail)obj.visible=insane;if(obj.userData&&obj.userData.insaneReplacementOriginal)obj.visible=!insane;if(obj.userData&&obj.userData.backgroundDecoration)obj.visible=!low;if(obj.isDirectionalLight){obj.castShadow=insane;if(insane&&obj.shadow){obj.shadow.mapSize.set(1024,1024);obj.shadow.camera.left=-24;obj.shadow.camera.right=24;obj.shadow.camera.top=24;obj.shadow.camera.bottom=-24;obj.shadow.camera.near=.5;obj.shadow.camera.far=65;obj.shadow.bias=-.00025;obj.shadow.needsUpdate=true}}if(obj.traverse)obj.traverse(child=>{if(child.userData&&child.userData.lowDetail)child.visible=!low;if(child.isMesh){const mats=Array.isArray(child.material)?child.material:[child.material];const solid=mats.some(m=>m&&!m.transparent&&m.opacity>=.95);child.castShadow=insane&&solid;child.receiveShadow=insane&&solid}})}
  if(renderer){renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,insane?1.5:1));renderer.shadowMap.enabled=insane;if(renderer.toneMapping!==undefined)renderer.toneMapping=insane&&THREE.ACESFilmicToneMapping!==undefined?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;if(renderer.toneMappingExposure!==undefined)renderer.toneMappingExposure=insane?1.12:1;resize()}
  updateGraphicsUI();
 }
@@ -204,12 +205,12 @@ function createInsaneDetails(){
  const rng=(i)=>{const v=Math.sin((stage+9)*127.1+i*311.7)*43758.5453;return v-Math.floor(v)};
  const sphere=new THREE.SphereGeometry(1,48,32);
  // Replace each playable cell's old low-poly contents with a new membrane and organelle model.
- for(const target of targets){
-  if(!target||!target.isGroup||target===rbc)continue;
+ for(const target of scene.children.filter(o=>o&&o.isGroup&&o!==rbc)){
+  if(!target||!target.isGroup)continue;
   const first=target.children[0],detail=first&&first.geometry&&first.geometry.parameters&&first.geometry.parameters.detail;
   if(detail!==2)continue;
   const radius=first.geometry.parameters.radius||2.3;
-  target.children.forEach(ch=>{ch.visible=false});
+  target.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});
   const model=new THREE.Group();target.add(model);
   const shell=add(model,new THREE.SphereGeometry(radius,64,48),cellMat,0,0,0,1,.88,1.04);
   const inner=add(model,new THREE.SphereGeometry(radius*.88,48,32),cellInner,0,0,0,.96,.86,.98);
@@ -256,7 +257,7 @@ function createInsaneDetails(){
   }
  }
  // Rebuild playable red blood cell with a new biconcave, high-resolution model.
- if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.visible=false});const discGroup=new THREE.Group();rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9)}
+ if(rbc&&rbc.isGroup){rbc.children.forEach(ch=>{ch.userData.insaneReplacementOriginal=true;ch.visible=false});const discGroup=new THREE.Group();rbc.add(discGroup);const profile=[];for(let j=0;j<=40;j++){const r=j/40;profile.push(new THREE.Vector2(2.2*r,.48*(1-r*r)-.22*Math.exp(-r*r/.1)))}const disc=add(discGroup,new THREE.LatheGeometry(profile,64),red);disc.rotation.x=Math.PI/2;add(discGroup,new THREE.TorusGeometry(1.85,.09,12,72),redLight,0,0,0,1,.35,.9)}
  root.visible=graphicsMode==="insane";
 }
 function applyStageEnvironment(){
