@@ -151,6 +151,15 @@ for(const [id,field] of [["storyLayoutSize","size"],["storyLayoutOpacity","opaci
 $("storyLayoutReset").addEventListener("click",()=>{mobileLayout=JSON.parse(JSON.stringify(layoutDefaults));try{localStorage.removeItem(layoutKey)}catch(e){}refreshLayoutEditor();applyMobileLayout()});
 function hide(){root.classList.add("hidden");root.setAttribute("aria-hidden","true");document.body.classList.remove("story-open");if(renderer)renderer.setAnimationLoop(null);keys={}}
 function msg(s){$("storyToast").textContent=s;$("storyToast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("storyToast").classList.remove("show"),2200)}
+function nextStage(){
+ if(stage>=6){msg("Final chapter reached. Complete the final battle.");return}
+ stage++;
+ energy=0;
+ missionStep=0;
+ try{localStorage.setItem(saveKey,JSON.stringify({stage}))}catch(e){}
+ buildStage();
+ msg((campaignSide==="immune"?"Immune mission ":"Chapter ")+(stage+1)+": "+activeChapters()[stage].name);
+}
 function updateHealthHUD(){
  const value=Math.max(0,Math.min(100,stability));
  const bar=$("storyHealthFill"),label=$("storyHealthValue");
