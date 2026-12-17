@@ -896,6 +896,8 @@ function move(dt){
  }
  const narrow=stage===1||stage===2||stage===3;
  player.position.x=THREE.MathUtils.clamp(player.position.x,narrow?-8.5:-19,narrow?8.5:19);player.position.z=THREE.MathUtils.clamp(player.position.z,-25,14);player.position.y=0;
+ // Automatically enter Chapter 2 when Virus X reaches the throat passage.
+ if(campaignSide==="virus"&&stage===0){const throat=targets[targets.length-1];if(throat){const throatPosition=throat.getWorldPosition?throat.getWorldPosition(new THREE.Vector3()):throat.position;if(player.position.distanceTo(throatPosition)<5.2){missionStep=1;msg("Throat reached — entering the airway.");nextStage();return}}}
  let caught=false;const now=performance.now(),patrolPhase=now*.00045,hoverPhase=now*.004,px=player.position.x,pz=player.position.z;
   if(battleActive){for(let i=0;i<battleEnemies.length;i++){const enemy=battleEnemies[i];if(!enemy.parent)continue;const dx=px-enemy.position.x,dz=pz-enemy.position.z,d=Math.hypot(dx,dz)||1,speed=(campaignSide==="immune"?2.05:2.25)*(difficulty==="hard"?1.18:difficulty==="easy"?.82:1);if(d>1.75){enemy.position.x+=dx/d*speed*dt;enemy.position.z+=dz/d*speed*dt}enemy.position.y=.12+Math.sin(now*.004+i)*.12;enemy.lookAt(px,enemy.position.y,pz);if(d<2.15){stability-=dt*(difficulty==="hard"?17:difficulty==="easy"?7:11);if(stability<=0)caught=true}}if(frame%8===0)updateHealthHUD()}
  for(let i=0;i<antibodies.length;i++){
